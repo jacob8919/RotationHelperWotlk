@@ -180,6 +180,7 @@ them too. Unknown names are compile errors listing the known ones. The settings 
 | Assassination | `finish_at`: finishers at 3–5 combo points |
 | Feral, Subtlety | `not_behind`: Mangle instead of Shred / Hemorrhage instead of Backstab and Ambush |
 | Blood | `rune_tap_health`, `vampiric_blood_health` (tanking) |
+| Protection Paladin | `divine_protection_health` (0 never), `sacred_shield`, `avenging_wrath`, `consecration_mana`, `righteous_fury` |
 | Unholy | `gargoyle_wait`: how long a ready Gargoyle waits for a burst window |
 | Hunters | `viper_below`, `dragonhawk_above`: aspect switching by mana % |
 
@@ -198,7 +199,10 @@ already queued for your next swing.
 Paladin: `crusader_strike`, `divine_storm`, `judgement` (Light, Wisdom or Justice, as chosen on the
 General tab), `consecration`, `exorcism`, `hammer_of_wrath`, `holy_wrath`, `avenging_wrath`,
 `divine_plea`, `seal_of_vengeance`, `seal_of_corruption`, `seal_of_command`,
-`seal_of_righteousness`. `buff.seal.up` is 1 while any seal is up.
+`seal_of_righteousness`. `buff.seal.up` is 1 while any seal is up. Protection: `shield_of_righteousness`,
+`hammer_of_the_righteous`, `holy_shield` (`buff.holy_shield`), `avengers_shield`, `righteous_fury`,
+`sacred_shield` (anyone's on you counts), `divine_protection` (off the GCD; not while `buff.forbearance.up`,
+the debuff on yourself).
 
 Warrior: `bloodthirst`, `whirlwind`, `slam` (use it with `buff.bloodsurge.up`), `execute`,
 `heroic_strike`, `cleave`, `battle_shout`, `commanding_shout`, `bloodrage`, `berserker_rage`,

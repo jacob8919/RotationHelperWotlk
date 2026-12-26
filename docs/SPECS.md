@@ -35,6 +35,7 @@ Legend: role · power · engine features needed · notes.
 ### Paladin — mana
 
 - [ ] **Retribution** (DPS) · E1 · implemented in 1.16.0 (mana costs, variants for Judgement, `target.type.X`, group auras for seals), waiting on an in-game check · Famous "first come, first served" priority (Judgement, Divine Storm, Crusader Strike, Consecration, Exorcism with Art of War, Hammer of Wrath). The best first non-DK spec: only needs mana costs.
+- [ ] **Protection** (tank) · E1 · implemented in 1.45.0, waiting on an in-game check · The 969 rotation as in WoWSims: Shield of Righteousness and Hammer of the Righteous 3 seconds apart, Holy Shield, Consecration and Judgement between them; Divine Plea and Righteous Fury kept up, Avenger's Shield on the pull, Divine Protection by `health.pct` (blocked by Forbearance, a debuff on yourself).
 
 ### Warrior — rage
 
@@ -98,8 +99,9 @@ spec off here once it has been played with and adjusted.
 
 The list covers DPS specs only, to start.
 
-- **Tanks** (Protection Paladin, Protection Warrior, Feral bear) may come later. Blood Death
-  Knight is the exception: its rotation already switches to a tank list in Frost Presence.
+- **Tanks**: Protection Paladin has its own rotation (1.45.0), Blood Death Knight switches to a tank
+  list in Frost Presence, and the Feral rotation to the bear lists in Bear Form. Protection Warrior
+  may come later.
 - **Healers** (Holy Paladin, Restoration Shaman, Restoration Druid, Discipline and Holy Priest)
   are out of scope. Healing depends on the raid's health, not on a priority of your own
   resources, so a "press this next" helper doesn't fit. Hekili doesn't support healers either.

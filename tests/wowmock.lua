@@ -398,6 +398,9 @@ function Mock.NewSession(opts)
         [53736] = { "Seal of Corruption", "i" }, [20375] = { "Seal of Command", "i" }, [21084] = { "Seal of Righteousness", "i" },
         [20165] = { "Seal of Light", "i" }, [20166] = { "Seal of Wisdom", "i" }, [20164] = { "Seal of Justice", "i" },
         [59578] = { "The Art of War", "i" }, [53489] = { "The Art of War", "i" }, [19740] = { "Blessing of Might", "i" },
+        [61411] = { "Shield of Righteousness", "i" }, [53595] = { "Hammer of the Righteous", "i" },
+        [48952] = { "Holy Shield", "i" }, [48827] = { "Avenger's Shield", "i" }, [25780] = { "Righteous Fury", "i" },
+        [53601] = { "Sacred Shield", "i" }, [498] = { "Divine Protection", "i" }, [25771] = { "Forbearance", "i" },
         -- Warrior
         [23881] = { "Bloodthirst", "i" }, [1680] = { "Whirlwind", "i" }, [47475] = { "Slam", "i" }, [47471] = { "Execute", "i" },
         [47450] = { "Heroic Strike", "i" }, [47520] = { "Cleave", "i" }, [47436] = { "Battle Shout", "i" },

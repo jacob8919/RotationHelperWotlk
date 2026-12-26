@@ -1,6 +1,6 @@
 -- Offline rotation simulator: compares rotations side by side.
 --
---   lua tests/sim.lua <blood|frost|unholy|retribution|arms|fury|enhancement|shadow|fire|arcane|affliction|destruction|elemental|balance|combat|assassination|feral_combat|marksmanship|survival|beast_mastery|subtlety|frost_mage|demonology> [options] [rotation files...]
+--   lua tests/sim.lua <blood|frost|unholy|retribution|protection|arms|fury|enhancement|shadow|fire|arcane|affliction|destruction|elemental|balance|combat|assassination|feral_combat|marksmanship|survival|beast_mastery|subtlety|frost_mage|demonology> [options] [rotation files...]
 --
 -- Without files it simulates the spec's default rotation. With files, each
 -- file is simulated (add "default" to include the default for comparison).
@@ -244,6 +244,19 @@ local BUILDS = {
         spells = { "Crusader Strike", "Divine Storm", "Judgement of Light", "Consecration", "Exorcism",
             "Hammer of Wrath", "Holy Wrath", "Avenging Wrath", "Divine Plea", "Seal of Vengeance", "Blessing of Might" },
     },
+    protection = {
+        class = "PALADIN", power = { type = 0, current = 10000, max = 10000 },
+        talents = {
+            { name = "Holy", talents = {} },
+            { name = "Protection", talents = { { "Holy Shield", 1 }, { "Avenger's Shield", 1 },
+                { "Hammer of the Righteous", 1 }, { "Guarded by the Light", 2 }, { "Sacred Duty", 2 },
+                { "Divine Guardian", 2 }, { "Touched by the Light", 3 } } },
+            { name = "Retribution", talents = { { "Improved Judgements", 2 } } },
+        },
+        spells = { "Shield of Righteousness", "Hammer of the Righteous", "Holy Shield", "Avenger's Shield",
+            "Righteous Fury", "Sacred Shield", "Divine Protection", "Judgement of Light", "Consecration",
+            "Hammer of Wrath", "Holy Wrath", "Avenging Wrath", "Divine Plea", "Seal of Vengeance", "Blessing of Might" },
+    },
     blood = {
         talents = {
             { name = "Blood", talents = { { "Heart Strike", 1 }, { "Dancing Rune Weapon", 1 }, { "Hysteria", 1 },
@@ -286,7 +299,7 @@ local BUILDS = {
 
 local function Usage(message)
     if message then print(message) end
-    print("usage: lua tests/sim.lua <blood|frost|unholy|retribution|arms|fury|enhancement|shadow|fire|arcane|affliction|destruction|elemental|balance|combat|assassination|feral_combat|marksmanship|survival|beast_mastery|subtlety|frost_mage|demonology> [--seconds N] [--runs N] [--enemies N] [--seed N] "
+    print("usage: lua tests/sim.lua <blood|frost|unholy|retribution|protection|arms|fury|enhancement|shadow|fire|arcane|affliction|destruction|elemental|balance|combat|assassination|feral_combat|marksmanship|survival|beast_mastery|subtlety|frost_mage|demonology> [--seconds N] [--runs N] [--enemies N] [--seed N] "
         .. "[--no-cooldowns] [default] [rotation files...]")
     os.exit(1)
 end

@@ -358,6 +358,56 @@ Fury on cooldown since at 30 energy it now comes first. 648 passed, 1 failed (th
 garbage-count test in `test_perf` sits at its limit under lupa and passes on its own).
 
 
+## 11. Protection Paladin (2026-12-26)
+
+**Asked for:** a Protection Paladin rotation; the addon had none (`protection = false`).
+
+**Whitemane:** the Frostmourne class post has no Protection changes. Paladins got Glyph of Reckoning
+(Hand of Reckoning stops taunting and can damage untauntable targets), seal DoTs from Crusader Strike
+and Divine Storm, and a Divine Storm reset on Fanaticism: none of it touches the tank rotation. Hand
+of Reckoning only does damage to a target that isn't on you, so it's left out.
+
+**Reference:** WoWSims' Protection Paladin rotation (`ui/protection_paladin/apls/default.apl.json`,
+the same in Whitemane's fork): Shield of Righteousness when the Hammer is at most 3 seconds away and
+the other way round, Hammer of Wrath, a short wait for a 6 that's about to be ready, then Consecration,
+Holy Shield, Judgement.
+
+**What's in `APLs/Paladin_Protection.lua`** (one list for one and several targets):
+- **The 6s:** each only when the other is at most 3.2 seconds away (3 plus room for a shorter spell
+  GCD). On 3+ enemies the Hammer goes first when both are ready.
+- **Waiting for a 6:** the addon recommends what's usable *soonest*, and the 6s come off cooldown
+  exactly when the GCD ends, so with the latency lookahead (the GCD shown ending up to 0.4 seconds
+  early) a 9 would always get in front. Two `wait` lines hold the GCD for a 6 that's due within 0.5
+  seconds of the GCD ending, if it's that 6's turn. WoWSims waits 0.35 seconds for the same reason.
+- **The 9s:** Holy Shield when it has under 3 seconds left (it never drops) > Divine Plea when it's
+  not up (after the first 8 seconds of a fight, or below 50% mana) > Sacred Shield (setting, off) >
+  Hammer of Wrath below 20% > Consecration (on 1-2 enemies only above the `consecration_mana`
+  setting, 20%) > Holy Shield > on 3+ enemies Holy Wrath (undead, demons) and Avenger's Shield
+  (not with its glyph) > Judgement.
+- **Fillers** when nothing is ready (Judgement without Improved Judgements, low level): Avenger's
+  Shield, Holy Wrath, either 6.
+- **Around it:** Righteous Fury (setting) and a seal when missing; Avenger's Shield in the first 2
+  seconds and out of combat (the pull); Avenging Wrath with the CD toggle (setting, on); trinkets;
+  Divine Protection below 35% health (setting; 0 = never), off the GCD. With a pull timer: Sacred
+  Shield, Holy Shield at 3 seconds, Divine Plea and a potion at the pull.
+
+**Class data** (`Classes/Paladin.lua`): `shield_of_righteousness` 61411, `hammer_of_the_righteous`
+53595, `holy_shield` 48952, `avengers_shield` 48827, `righteous_fury` 25780, `sacred_shield` 53601,
+`divine_protection` 498 (cooldown with Sacred Duty; `blockedBy = "forbearance"`), aura `forbearance`
+25771 (`onPlayer`, so `hasPlayerDebuffs`). Divine Plea's predicted buff lasts with Guarded by the
+Light. `simPower` is per spec now (Protection: 10,000 mana, 280 a second).
+
+**Offline simulator** (`lua tests/sim.lua protection`): 100% of the time casting on 1 and 4 enemies,
+both 6s about 10 a minute, each 9 about 6.6 a minute.
+
+**Not done:** no WoWSims threat comparison (the rotation follows WoWSims' own, so there was little
+to tune); the spell GCD shortened by haste is only known while it runs (the queue past the next
+icon assumes 1.5 seconds); the 30 second lockout between Avenging Wrath and Divine Protection isn't
+read; nothing checks that a shield is equipped. **Nothing was run in the game client.**
+
+**Tests:** `tests/test_protection.lua` (20). Removing the wait lines, the 3.2 second rule, the Holy
+Shield upkeep line or the Forbearance block each fails a test.
+
 ## Files changed
 
 | File | Change |
@@ -380,6 +430,7 @@ garbage-count test in `test_perf` sits at its limit under lupa and passes on its
 | `tests/wowmock.lua` | Mock spell entries for Swipe (Cat) and the bear spells |
 | `tests/run.lua` | Registers `test_feral_gaps`, `test_bear`, `test_dual` |
 | `tools/wowsims-feral/` | **New:** rotation comparison against WoWSims (sections 7 and 8) |
+| `RotationHelper/APLs/Paladin_Protection.lua`, `Classes/Paladin.lua`, `tests/test_protection.lua` | **New / changed:** Protection Paladin (section 11) |
 
 > The glyph, cat AoE, bear and dual display tests were lost with the original session and rewritten
 > on 2026-10-11. Each feature was broken on purpose once to check that a test fails.

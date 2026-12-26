@@ -30,6 +30,7 @@ If something is off: `/rh report` right when it happens, and paste it into a
 | Unholy DK | Summon Gargoyle waits for a burst buff, at most 15 s; Ghoul Frenzy about every 25 s. |
 | Blood DK | Frost Presence switches to the tank list; Rune Strike appears after a dodge or parry and disappears once queued; Rune Tap, Vampiric Blood and Hysteria are off the GCD. |
 | Retribution | Mana costs match the tooltips; Judgement follows General > Judgement; Holy Wrath only on undead and demons; Exorcism with The Art of War. |
+| Protection Paladin | The 6s alternate with a 9 between them and no icon "jumps the queue" at the end of a GCD (latency); Holy Shield never drops; Divine Plea stays up from melee hits and isn't asked for again; Righteous Fury reminder; Divine Protection hidden while Forbearance is on you; Avenger's Shield first on a pull. |
 | Fury | The rage countdown once the income is learned; Heroic Strike disappears once queued; 50 rage threshold feels right. |
 | Arms | Overpower after a dodge and with Taste for Blood, only in Battle Stance; Rend isn't clipped early. |
 | Enhancement | Totems read correctly (fire totem remains); shocks share a cooldown; Fire Nova only with a fire totem; imbue checklist. |

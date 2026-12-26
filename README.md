@@ -4,7 +4,8 @@ A Hekili-style rotation helper for **World of Warcraft 3.3.5a** (WotLK), made on
 It shows the ability to press next and predicts the few after it, from a priority list you can
 tune, read and edit in game.
 
-- **All 23 DPS specs** (plus Blood tanking), each with a default rotation.
+- **All 23 DPS specs**, plus tanking as a Blood Death Knight, Protection Paladin or Feral bear, each
+  with a default rotation.
 - **Looks ahead**: runes, runic power, energy and rage regeneration, cast times with haste,
   cooldowns, procs, DoTs, totems, Auto Shot timing, and channels that can be cut short.
 - **Tunable without code**: rotation settings (Heroic Strike rage, which curse, Envenom points,
@@ -19,7 +20,7 @@ tune, read and edit in game.
 | Class | Specs | Notes |
 |---|---|---|
 | Death Knight | Frost, Unholy, Blood | Blood tanks in Frost Presence (Rune Strike, Rune Tap, Vampiric Blood). Pestilence spreads diseases in AoE. |
-| Paladin | Retribution | First come, first served priority; which Judgement to use is a setting. |
+| Paladin | Retribution, Protection | Retribution: first come, first served priority. Protection (tank): the 969 rotation, Holy Shield and Divine Plea kept up, Divine Protection at low health. Which Judgement to use is a setting. |
 | Warrior | Fury, Arms | Heroic Strike / Cleave on the next swing with spare rage; the rage countdown learns your income during the fight. |
 | Shaman | Enhancement, Elemental | Maelstrom Weapon, shocks, totems; the checklist wants weapon imbues. |
 | Priest | Shadow | DoTs kept up; Mind Flay is cut after a tick for Mind Blast or a DoT refresh. |
