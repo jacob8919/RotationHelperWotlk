@@ -63,9 +63,44 @@ local function WantTrinket(kind)
     return kind == "offensive"
 end
 
+---------------------------------------------------------------------------
+-- Item sets (classData.itemSets): how many pieces of each are equipped, for
+-- set_bonus.NAME in a rotation. A set is a list of item IDs, or of
+-- { first, last } ranges of them:
+--   itemSets = { tier9_balance = { { 48158, 48187 } } }
+---------------------------------------------------------------------------
+Items.setPieces = {}
+local LAST_EQUIPMENT_SLOT = 19
+
+local function InSet(set, itemID)
+    for _, entry in ipairs(set) do
+        if type(entry) == "table" then
+            if itemID >= entry[1] and itemID <= entry[2] then return true end
+        elseif entry == itemID then
+            return true
+        end
+    end
+    return false
+end
+
+function Items:UpdateSets(classData)
+    local pieces = self.setPieces
+    wipe(pieces)
+    if not classData.itemSets then return end
+    for slot = 1, LAST_EQUIPMENT_SLOT do
+        local itemID = GetInventoryItemID("player", slot)
+        if itemID then
+            for name, set in pairs(classData.itemSets) do
+                if InSet(set, itemID) then pieces[name] = (pieces[name] or 0) + 1 end
+            end
+        end
+    end
+end
+
 function Items:Update()
     local classData = RH.classData
     if not classData then return end
+    self:UpdateSets(classData)
     local known = ns.Spec.known
     for key, ability in pairs(classData.abilities) do
         if ability.itemSlot then

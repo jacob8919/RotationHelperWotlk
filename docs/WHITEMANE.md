@@ -492,6 +492,100 @@ the mana-only Shadowfiend, the 4 enemy threshold, or removing Mind Sear's ticks 
 - The prediction refreshes Shadow Word: Pain when a Mind Flay *ends* (the game does it when it
   starts), and Shadow Weaving stacks aren't predicted. Neither changes what's shown.
 
+## 13. Balance Druid tuning with WoWSims (2026-12-26)
+
+**Asked for:** look over the Balance rotation for potential improvements.
+
+**Whitemane:** the Frostmourne class post changes nothing for Balance (its only Balance item is the
+cosmetic Glyph of Stars). Numbers below are from Whitemane's fork of WoWSims; stock WoWSims agrees
+in direction (+1.4% in P1 gear, +2.1% in P4).
+
+**How:** `tools/wowsims-balance/`, like section 12: the addon's priority as a WoWSims rotation, one
+option per rule, 10,000 fights of 2 to 5 minutes, WoWSims' P1 to P4 gear, talents and glyphs.
+
+**Where it stood:** the rotation was already within 1.3% of WoWSims' own in P1 to P3 gear (ahead in
+P2) and 3% behind in P4. The Eclipse logic needed nothing.
+
+**Changed:**
+
+1. **Moonfire only when it pays** (`APLs/Druid_Balance.lua`). Keeping it up costs a cast every 15
+   seconds. That's worth it with the **Glyph of Starfire** (Starfire keeps it going) or **2 pieces
+   of Tier 9** (its ticks crit); without either, a Wrath or Starfire in its place does more. New
+   setting `moonfire`: `auto` (that rule, the default), `always`, `never`. Moonfire while moving
+   stays. Damage with Moonfire kept up, against without:
+
+   | Glyphs (with Starfall) | P1 | P2 | P3 (Tier 9) | P4 |
+   |---|---|---|---|---|
+   | Focus + Insect Swarm | −137 | −56 | +420 | −307 |
+   | Focus + Moonfire | −44 | +31 | +651 | −207 |
+   | Starfire + Insect Swarm | +25 | +68 | +616 | −56 |
+   | Starfire + Moonfire | +145 | +188 | +890 | +87 |
+
+   The Glyph of Moonfire alone isn't enough, so it isn't part of the rule.
+2. **The potion also in a Lunar Eclipse** with more than 8 seconds left (it was: with Bloodlust, or
+   in the last 30 seconds). Every cast in a Lunar Eclipse is a Starfire, where a Potion of Speed
+   does the most: +27 to +85 dps when the potion would otherwise wait for the end of the fight
+   (nothing changes when it goes out with Bloodlust at the pull). With a Potion of Wild Magic the
+   timing makes no difference (under 20 dps either way).
+3. **Hurricane's enemy count is a setting**, `hurricane_enemies` (still 5). Hurricane does the same
+   to every enemy whatever the gear, while the single-target rotation (with Starfall) grows with it,
+   so the break-even moves: 4 enemies in P1 and P2 gear, 6 in P3, 7 in P4.
+
+   | Hurricane against the single-target rotation (fights of 25 to 65 s) | 4 | 5 | 6 | 7 |
+   |---|---|---|---|---|
+   | P1 | +8% | +25% | +40% | +54% |
+   | P2 | +2% | +18% | +34% | +48% |
+   | P3 | −18% | −6% | +5% | +15% |
+   | P4 | −26% | −15% | −4% | +5% |
+
+| DPS, one target | P1 | P2 | P3 | P4 |
+|---|---|---|---|---|
+| WoWSims' rotations (best of its three) | 8860 | 9919 | 12759 | 16158 |
+| Addon before | 8749 | 9964 | 12737 | 15661 |
+| **Addon now** | **8910 (+1.8%)** | **10000 (+0.4%)** | **12784 (+0.4%)** | **16042 (+2.4%)** |
+| Without Bloodlust: before → now | 8433 → 8568 | 9559 → 9591 | 12297 → 12348 | 15089 → 15470 |
+
+(+/- 3 to 5 dps. P2 and P3 have the Glyph of Starfire, so only the potion changes there. With the
+Glyph of Focus in P2 gear: 9920 → 10005.)
+
+**New in the engine:**
+- `set_bonus.NAME`: how many pieces of an item set are equipped (`Engine/Items.lua`, read when the
+  gear changes; `Engine/Expressions.lua`). Sets are listed in the class data as item IDs or ID
+  ranges: `itemSets = { tier9_balance = { { 48158, 48187 } } }` (Malfurion's / Runetotem's Regalia,
+  all three item levels).
+- A spec's `reviewDebuffs` entry may be a function, so the fight review and the simulator report
+  Moonfire's uptime only when the rotation keeps it up (`Core.lua`, `Classes/Druid.lua`).
+
+**Tried and left as it was** (dps, P1 / P2 / P3 / P4):
+- Starfire between Eclipses while Lunar's cooldown runs (WoWSims' rule) instead of "after a Lunar
+  Eclipse": −71 / −100 / −116 / −128.
+- Insect Swarm only outside Eclipses: −18 / −13 / +20 / +15. WoWSims' rule (in Lunar only with 11
+  seconds left, in Solar with 2) or only when a Starfire wouldn't land in the Eclipse anyway: under
+  ±35.
+- Moonfire only outside Eclipses: +64 / +17 / −162 / +84: less than the rule above gains in P1 and
+  P4 (+134, +312), and a loss with Tier 9.
+- Starfall below the Eclipse casts: −84 / −76 / −156 / −166.
+- No Insect Swarm at all: −171 / −124 / +54 / −154.
+- Typhoon on several enemies: between −3.4% and +2.3% up to 6 enemies, and it knocks them back.
+
+**Tests** (`tests/test_balance.lua`, 11): Moonfire by glyph, set pieces and setting; `set_bonus`
+(pieces counted, a piece taken off, an unknown set doesn't compile); the review's DoT list; the
+potion; Hurricane's setting. Putting Moonfire back to always, dropping the set rule, the Lunar
+potion, the Hurricane setting, the review rule, or breaking ID ranges each fails a test.
+
+**Not done:**
+- **Nothing was run in the game client.** To check: `/rh` settings show "Moonfire" and "Hurricane
+  from this many enemies"; with 2 pieces of Tier 9 or the Glyph of Starfire Moonfire is suggested,
+  without them it isn't (except while moving).
+- Hyperspeed Accelerators aren't suggested (only trinkets are). Saving them for a Lunar Eclipse is
+  worth 0.3 to 0.7%.
+- No Wrath before the pull (as for Shadow: no pre-cast of a damage spell yet).
+- The Glyph of Starfire's extension of Moonfire isn't predicted, so the icons after the next one
+  can show a Moonfire that the Starfire before it will have extended. The next icon reads the real
+  timer.
+- The Hurricane count isn't picked from the gear; the setting's text says which to use.
+- Other set bonuses (Tier 8's instant Starfire, Tier 10) change nothing in the priority.
+
 ## Files changed
 
 | File | Change |
@@ -517,6 +611,9 @@ the mana-only Shadowfiend, the 4 enemy threshold, or removing Mind Sear's ticks 
 | `RotationHelper/APLs/Paladin_Protection.lua`, `Classes/Paladin.lua`, `tests/test_protection.lua` | **New / changed:** Protection Paladin (section 11) |
 | `RotationHelper/APLs/Priest_Shadow.lua`, `Classes/Priest.lua`, `tests/test_shadow.lua` | Shadow Priest tuning (section 12) |
 | `tools/wowsims-shadow/` | **New:** Shadow Priest rotation comparison against WoWSims (section 12) |
+| `RotationHelper/APLs/Druid_Balance.lua`, `Classes/Druid.lua`, `tests/test_balance.lua` | Balance tuning (section 13) |
+| `RotationHelper/Engine/Items.lua`, `Engine/Expressions.lua`, `Core.lua` | `set_bonus.NAME` (item sets); `reviewDebuffs` entries may be functions (section 13) |
+| `tools/wowsims-balance/` | **New:** Balance Druid rotation comparison against WoWSims (section 13) |
 
 > The glyph, cat AoE, bear and dual display tests were lost with the original session and rewritten
 > on 2026-10-11. Each feature was broken on purpose once to check that a test fails.

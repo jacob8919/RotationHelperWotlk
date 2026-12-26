@@ -26,7 +26,7 @@ tune, read and edit in game.
 | Priest | Shadow | DoTs kept up (Vampiric Touch recast so it lands as the old one ends); Mind Flay is cut after a tick for Mind Blast or a DoT refresh; Mind Sear from 3 enemies; Shadowfiend on cooldown. Tuned with WoWSims. |
 | Mage | Fire, Arcane, Frost | Hot Streak, Arcane Blast stacks and mana, Fingers of Frost and Brain Freeze. |
 | Warlock | Affliction, Destruction, Demonology | Your curse is a setting; Backdraft, Molten Core and Decimation; Drain Soul cut for Haunt. |
-| Druid | Balance, Feral (cat) | Eclipse; cat energy, Savage Roar, Rip, Clearcasting. |
+| Druid | Balance, Feral (cat) | Eclipse, Moonfire only when your glyphs or set make it pay (tuned with WoWSims); cat energy, Savage Roar, Rip, Clearcasting. |
 | Rogue | Combat, Assassination, Subtlety | Energy countdown, combo points, poisons on the checklist; Subtlety pools energy for Shadow Dance. |
 | Hunter | Marksmanship, Survival, Beast Mastery | Steady Shot timed around Auto Shot, Lock and Load, Kill Command; the checklist wants your pet out. |
 

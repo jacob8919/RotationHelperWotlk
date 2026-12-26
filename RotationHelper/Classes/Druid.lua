@@ -42,6 +42,19 @@ local function CatCost(base, extra)
     end
 end
 
+-- Balance: Moonfire's uptime is only reported when the rotation keeps it up
+-- (the `moonfire` setting of APLs/Druid_Balance.lua: with the Glyph of
+-- Starfire or 2 pieces of Tier 9, unless set to always or never).
+local BALANCE_DOTS, BALANCE_DOTS_NO_MOONFIRE = { "moonfire", "insect_swarm" }, { "insect_swarm" }
+local function BalanceDots()
+    local mode = ns.APLOptions.Get("balance", "moonfire") or "auto"
+    if mode == "always" then return BALANCE_DOTS end
+    if mode == "never" then return BALANCE_DOTS_NO_MOONFIRE end
+    local pieces = ns.Items and ns.Items.setPieces.tier9_balance or 0
+    if ns.Spec:HasGlyph("starfire") or pieces >= 2 then return BALANCE_DOTS end
+    return BALANCE_DOTS_NO_MOONFIRE
+end
+
 ns.RegisterClass("DRUID", {
     -- A spell with no cooldown; its cooldown is the GCD.
     gcdSpell = 1126, -- Mark of the Wild
@@ -64,7 +77,7 @@ ns.RegisterClass("DRUID", {
     costBuff = { aura = "berserk", factor = 0.5 },
     lastAuraGroup = { "lunar_eclipse", "solar_eclipse" },
     majorCooldowns = { "force_of_nature", "starfall", "berserk", "survival_instincts" },
-    reviewDebuffs = { balance = { "moonfire", "insect_swarm" }, feral_combat = { "rip", "rake", "mangle" } },
+    reviewDebuffs = { balance = BalanceDots, feral_combat = { "rip", "rake", "mangle" } },
 
     -- For the simulator: mana with ~260 per second of regen (Replenishment,
     -- Moonkin Form mana on crits, Omen of Clarity), and Eclipse procs from crits (about
@@ -82,6 +95,9 @@ ns.RegisterClass("DRUID", {
         { aura = "clearcasting", duration = 15,
           perMinute = function(spec) return spec:TalentRank("omen_of_clarity") > 0 and 3.5 or 0 end },
     },
+
+    -- Tier 9 Balance (Malfurion's / Runetotem's Regalia): with 2 pieces Moonfire's ticks can crit.
+    itemSets = { tier9_balance = { { 48158, 48187 } } },
 
     specs = { balance = true, feral_combat = true, restoration = false },
 

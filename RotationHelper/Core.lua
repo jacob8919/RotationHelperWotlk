@@ -411,13 +411,17 @@ function RH:OnTalentsChanged()
 end
 
 -- Debuffs whose uptime the review and simulator report: classData.reviewDebuffs,
--- either one list for the class or one per spec ({ arms = { "rend" } }).
+-- either one list for the class or one per spec ({ arms = { "rend" } }). A
+-- spec's entry may be a function returning the list, when it depends on
+-- glyphs, gear or settings (it's called every update: no new tables).
 local NO_DEBUFFS = {}
 function RH:ReviewDebuffs()
     local list = self.classData and self.classData.reviewDebuffs
     if not list then return NO_DEBUFFS end
     if list[1] then return list end
-    return list[ns.Spec and ns.Spec.key or ""] or NO_DEBUFFS
+    local forSpec = list[ns.Spec and ns.Spec.key or ""]
+    if type(forSpec) == "function" then forSpec = forSpec() end
+    return forSpec or NO_DEBUFFS
 end
 
 function RH:OnConfigChanged()

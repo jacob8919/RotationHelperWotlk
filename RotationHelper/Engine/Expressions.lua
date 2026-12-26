@@ -16,6 +16,7 @@ local ADDON_NAME, ns = ...
 --   gcd, gcd.remains, time, active_enemies, moving, pet.alive
 --   target.health.pct, target.time_to_die
 --   talent.KEY.enabled|rank, glyph.KEY.enabled
+--   set_bonus.NAME                              (pieces of an item set equipped)
 --   toggle.cooldowns
 --   option.KEY(.VALUE)                         (rotation settings; Recommender:Compile, Engine/APLOptions.lua)
 local Expressions = {}
@@ -247,6 +248,20 @@ local function GlyphGetter(parts)
     return function() return B(Spec:HasGlyph(key)) end
 end
 
+-- set_bonus.NAME: how many pieces of an item set (classData.itemSets) are
+-- equipped, e.g. set_bonus.tier9_balance>=2. Read by Engine/Items.lua when
+-- your gear changes.
+local function SetBonusGetter(parts, classData)
+    local key = parts[2]
+    if #parts ~= 2 or not (classData.itemSets and classData.itemSets[key]) then
+        return nil, "unknown item set '" .. tostring(key) .. "' (use set_bonus.NAME, a set in the class data's itemSets)"
+    end
+    return function()
+        local Items = ns.Items
+        return Items and Items.setPieces[key] or 0
+    end
+end
+
 -- totem.ELEMENT.up / .remains (fire, earth, water, air), or totem.KEY.up /
 -- .remains for a specific totem ability (totem.magma_totem.remains).
 local ELEMENTS = { fire = true, earth = true, water = true, air = true }
@@ -317,6 +332,7 @@ local PREFIXES = {
     rune = RuneGetter,
     talent = TalentGetter,
     glyph = GlyphGetter,
+    set_bonus = SetBonusGetter,
     active_dot = ActiveDotGetter,
     target = TargetGetter,
     totem = TotemGetter,

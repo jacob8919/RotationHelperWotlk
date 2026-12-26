@@ -152,6 +152,7 @@ Death Knight auras: buffs `killing_machine`, `freezing_fog` (Rime), `unbreakable
 | `target.time_to_die` | estimated seconds until the target dies (3600 if unknown, e.g. training dummies) |
 | `talent.NAME.enabled` / `.rank` | talent by name, e.g. `talent.blood_of_the_north.rank` |
 | `glyph.NAME.enabled` | glyph by name without "Glyph of", e.g. `glyph.disease.enabled` |
+| `set_bonus.NAME` | pieces of an item set equipped (sets are in the class data's `itemSets`), e.g. `set_bonus.tier9_balance>=2` |
 | `toggle.cooldowns` | 1 when cooldowns are toggled on and (by default) in a boss fight |
 | `toggle.short_cooldowns` | 1 when the CD toggle is on, boss fight or not: for short cooldowns used on trash too |
 | `toggle.consumables` | 1 when consumables may be used now: toggled on and (by default) in a boss fight. `potion` checks this by itself. |
@@ -182,6 +183,7 @@ them too. Unknown names are compile errors listing the known ones. The settings 
 | Blood | `rune_tap_health`, `vampiric_blood_health` (tanking) |
 | Protection Paladin | `divine_protection_health` (0 never), `sacred_shield`, `avenging_wrath`, `consecration_mana`, `righteous_fury` |
 | Shadow Priest | `shadowfiend` (on cooldown; off: only below 50% mana) |
+| Balance | `moonfire`: `auto` (with the Glyph of Starfire or 2 pieces of Tier 9), `always`, `never`; `hurricane_enemies` |
 | Unholy | `gargoyle_wait`: how long a ready Gargoyle waits for a burst window |
 | Hunters | `viper_below`, `dragonhawk_above`: aspect switching by mana % |
 

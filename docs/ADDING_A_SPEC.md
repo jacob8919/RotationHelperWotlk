@@ -161,7 +161,11 @@ that nothing important is under "Not in spellbook", and that the trace picks wha
   procs. The class data's `reviewDebuffs` lists the debuffs whose uptime is reported.
 - `lastAuraGroup = { "lunar_eclipse", "solar_eclipse" }` remembers which of those buffs came last
   (`last.lunar_eclipse`); simulator procs can have an internal cooldown (`icd`).
-- `reviewDebuffs` can also be per spec: `{ arms = { "rend" } }`.
+- `reviewDebuffs` can also be per spec: `{ arms = { "rend" } }`. A spec's entry may be a function returning
+  the list (Balance: Moonfire only counts when the rotation keeps it up); it runs every update, so
+  it must return an existing table.
+- `itemSets = { NAME = { itemID, { firstID, lastID }, ... } }` lists item sets for `set_bonus.NAME`
+  (the number of pieces equipped).
 - `spreadDots` lists the dots tracked on other enemies (`active_dot.X`, `diseased_enemies`);
   an ability's `apply` calls `fx.SpreadDots(s, duration)` to spread them in the prediction.
 - `trackDots = { affliction = { "corruption", ..., hint = "CORR" } }` tracks a spec's dots on
