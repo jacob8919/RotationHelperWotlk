@@ -408,6 +408,90 @@ read; nothing checks that a shield is equipped. **Nothing was run in the game cl
 **Tests:** `tests/test_protection.lua` (20). Removing the wait lines, the 3.2 second rule, the Holy
 Shield upkeep line or the Forbearance block each fails a test.
 
+## 12. Shadow Priest tuning with WoWSims (2026-12-26)
+
+**Asked for:** go over the Shadow Priest rotation and see if it can be improved.
+
+**Whitemane:** the Frostmourne class post has one Priest change, the Glyph of Quick Pain (Shadow
+Word: Pain ticks faster with haste and lasts that much shorter). Whitemane's fork of WoWSims models
+it (and gives the Glyph of Shadow Word: Pain the same effect). Mind Flay still refreshes the DoT, so
+the rotation doesn't change for it. All numbers below are from that fork.
+
+**How:** `tools/wowsims-shadow/` translates the addon's priority into a WoWSims rotation, one option
+per rule, and runs it against the original with the same gear, buffs and seed (10,000 fights of 2 to
+5 minutes, WoWSims' P1 to P4 gear sets, Bloodlust at the pull).
+
+**Changed** (`APLs/Priest_Shadow.lua`):
+
+1. **Vampiric Touch is recast later:** when it has at most its cast time left (`remains<=cast_time`),
+   so the new one lands as the old one ends. It was cast up to a second earlier ("a tick of slack"),
+   but a recast restarts the DoT's tick timer, so landing early throws away most of the old one's
+   last tick, and means more Vampiric Touch casts a minute (5.9 → 5.4) in place of Mind Flay.
+   Landing a little late costs far less.
+2. **Shadowfiend on cooldown** with the CD toggle (first in the cooldowns list; not on a target with
+   under 15 seconds to live), instead of only below 50% mana: it's damage, the first one catches
+   Bloodlust, and a fight over 5 minutes gets two. New setting `shadowfiend` (on); off, or with the
+   CD toggle off, it's still used below 50% mana.
+3. **Several enemies:** Mind Sear from **3** enemies (was 4; the forced AoE mode counts as 3, so it
+   did nothing for Shadow before). The target keeps Vampiric Touch and Devouring Plague up to 5
+   enemies and Shadow Word: Pain up to 4 (nothing refreshes it without Mind Flay); from 6 it's Mind
+   Sear alone. The list had no Devouring Plague before. Mind Sear is now cut after a tick for a DoT,
+   like Mind Flay (`ticks = 5` in `Classes/Priest.lua`). Shadow Word: Death while moving.
+
+| DPS, one target | P1 | P2 | P3 | P4 |
+|---|---|---|---|---|
+| WoWSims' default rotation | 7850 | 9072 | 11007 | 15754 |
+| Addon before | 7737 | 9121 | 10797 | 15086 |
+| Only the Vampiric Touch change | 7899 | 9381 | 10824 | 15439 |
+| Only the Shadowfiend change | 7936 | 9418 | 11065 | 15275 |
+| **Addon now** | **8015 (+3.6%)** | **9560 (+4.8%)** | **11154 (+3.3%)** | **15632 (+3.6%)** |
+| Without Bloodlust: before → now | 7394 → 7570 | 8762 → 8960 | 10269 → 10515 | 14398 → 14826 |
+
+| DPS, several targets (P2 gear, fights of 25 to 65 s) | 3 | 4 | 5 | 6 | 8 |
+|---|---|---|---|---|---|
+| Addon before | 10420 | 14926 | 18981 | 23023 | 31104 |
+| **Addon now** | **13195 (+27%)** | **16721 (+12%)** | **20758 (+9%)** | **24362 (+6%)** | **33554 (+8%)** |
+
+(The +/- of each number is 2 to 5 dps on one target and 10 to 30 on several. Part of the multi-target
+gain is the Shadowfiend change.)
+
+**Tried and left as it was** (dps against the rotation with changes 1 and 2, P1 / P2 / P3 / P4,
+3 minute fights):
+- Devouring Plague only once it has run out (WoWSims' rule): +8 / −44 / −51 / +2. Its recast does
+  damage of its own, so recasting during the last Mind Flay costs little.
+- No Mind Blast (WoWSims' default has it switched off): −130 / −537 / −221 / +100. It only wins
+  with the 4-piece Tier 10 bonus *and* Bloodlust (checked by switching the bonus off in the sim:
+  −1.3% without it; with it +0.6% with Bloodlust, −0.5% without). Not worth a rule.
+- Mind Blast above the DoTs: +9 / −7 / −105 / −16. Waiting 0.3 s for Mind Blast instead of starting
+  a Mind Flay: −46 / −91 / −42 / −53.
+- Waiting 0.1 s for Vampiric Touch to be due instead of starting a Mind Flay: +50 / 0 / 0 / +5, and
+  −30 on P2 with slower reactions (250 ms). Not worth a `wait` line.
+- Shadow Word: Pain only at 5 stacks of Shadow Weaving: under ±10 (by the time it's cast after
+  Vampiric Touch, Devouring Plague and Mind Blast the stacks are there). Inner Focus before a Mind
+  Flay: −8 / −4 (P1 / P2). Shadow Word: Death as a filler: +41 / −36 / −55 / −227.
+- Shadowfiend after the DoTs instead of first: the same without Bloodlust, 80 to 200 lower with it.
+
+**Tests** (`tests/test_shadow.lua`, 14): the Vampiric Touch timing (with haste), the Mind Flay cut
+for it, Shadowfiend with the toggle / setting / mana / time to die, the list for 3, 4, 5 and 6
+enemies, the Mind Sear cut, and a simulated fight on 3 enemies. Putting back the second of slack,
+the mana-only Shadowfiend, the 4 enemy threshold, or removing Mind Sear's ticks each fails a test.
+
+**Not done:**
+- **Nothing was run in the game client.** The tick timer restart on a recast is how 3.3.5 works and
+  how WoWSims models it; if Whitemane's server differs, change 1 is the one to check: Vampiric
+  Touch should show up as its timer runs out, and the first tick after a recast should come a full
+  tick later.
+- No Vampiric Touch before the pull (cast at about 1.5 seconds on a pull timer, it's worth 10 to 50
+  dps): the addon has no pre-cast of a damage spell yet.
+- On several enemies the DoTs go on your target only. Vampiric Touch on every enemy that lives
+  long enough does more (WoWSims' own multi-target rotations do that), but the addon only tracks
+  DoTs on the target.
+- On fights of 3 minutes and more against 4 enemies, WoWSims runs out of mana for part of the
+  fight (6 to 11%) with this list. Shadowfiend below 50% mana and Dispersion below 10% are
+  still there, but nothing saves mana ahead of time.
+- The prediction refreshes Shadow Word: Pain when a Mind Flay *ends* (the game does it when it
+  starts), and Shadow Weaving stacks aren't predicted. Neither changes what's shown.
+
 ## Files changed
 
 | File | Change |
@@ -431,6 +515,8 @@ Shield upkeep line or the Forbearance block each fails a test.
 | `tests/run.lua` | Registers `test_feral_gaps`, `test_bear`, `test_dual` |
 | `tools/wowsims-feral/` | **New:** rotation comparison against WoWSims (sections 7 and 8) |
 | `RotationHelper/APLs/Paladin_Protection.lua`, `Classes/Paladin.lua`, `tests/test_protection.lua` | **New / changed:** Protection Paladin (section 11) |
+| `RotationHelper/APLs/Priest_Shadow.lua`, `Classes/Priest.lua`, `tests/test_shadow.lua` | Shadow Priest tuning (section 12) |
+| `tools/wowsims-shadow/` | **New:** Shadow Priest rotation comparison against WoWSims (section 12) |
 
 > The glyph, cat AoE, bear and dual display tests were lost with the original session and rewritten
 > on 2026-10-11. Each feature was broken on purpose once to check that a test fails.

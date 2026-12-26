@@ -92,12 +92,20 @@ test("Mind Flay fills; the next ability waits for the channel", function()
     eq(Queue(s, 3), "mind_blast, mind_flay +1.5, mind_flay +4.5", "dots up")
 end)
 
-test("Vampiric Touch is refreshed as it runs out, with a tick of slack", function()
-    -- 1.5s cast + 1s.
-    local s = Fight({ dots = 2.4 })
-    eq(Queue(s, 1), "vampiric_touch", "2.4s left")
-    s = Fight({ dots = 4 })
-    falsy(Queue(s, 1) == "vampiric_touch", "4s left: not yet")
+test("Vampiric Touch is recast so that it lands as the old one ends, no sooner", function()
+    -- A 1.5s cast: an earlier one would throw away the old one's last tick.
+    local s = Fight({ dots = 1.5 })
+    eq(Queue(s, 1), "vampiric_touch", "1.4s left")
+    s = Fight({ dots = 2.4 })
+    falsy(Queue(s, 1) == "vampiric_touch", "2.3s left: not yet")
+    -- Haste shortens the cast, and the wait with it.
+    s = Fight({ dots = 1.5, haste = 1200 })
+    falsy(Queue(s, 1) == "vampiric_touch", "1.4s left, a 1.2s cast: not yet")
+    s = Fight({ dots = 1.3, haste = 1200 })
+    eq(Queue(s, 1), "vampiric_touch", "1.2s left, a 1.2s cast")
+    -- Not up at all.
+    s = Fight()
+    eq(Queue(s, 1), "vampiric_touch", "not on the target")
 end)
 
 test("Mind Flay is cut after a tick when something above it is ready", function()
@@ -107,10 +115,14 @@ test("Mind Flay is cut after a tick when something above it is ready", function(
     s.cooldowns["Mind Blast"] = { s.time, 2.6 }
     eq(Queue(s, 2), "mind_flay, mind_blast +3.0", "the whole channel: nothing due at a tick")
     -- Vampiric Touch running out during the channel.
+    s = Fight({ dots = 3.4 })
+    s.cooldowns["Mind Blast"] = { s.time, 6 }
+    -- 2.3s left after the first tick (not due), 1.3s after the second.
+    eq(Queue(s, 2), "mind_flay, vampiric_touch +2.0", "cut after the second tick for Vampiric Touch")
+    -- 1.9s left after the second tick: the cast would land early, so the channel runs out.
     s = Fight({ dots = 4 })
     s.cooldowns["Mind Blast"] = { s.time, 6 }
-    -- 2.9s left after the first tick (not due), 1.9s after the second.
-    eq(Queue(s, 2), "mind_flay, vampiric_touch +2.0", "cut after the second tick for Vampiric Touch")
+    eq(Queue(s, 2), "mind_flay, vampiric_touch +3.0", "not cut for a Vampiric Touch that would land early")
 end)
 
 test("channelling for real: cut after the next tick when something above is ready", function()
@@ -149,6 +161,73 @@ test("Shadowform and buffs out of combat; mana tools", function()
     eq(Queue(s, 1), "shadowfiend", "40% mana")
 end)
 
+local function Option(s, key, value) s.ns.APLOptions.Set("shadow", key, value) end
+
+test("Shadowfiend on cooldown with the cooldowns (a setting); below 50% mana whatever they say", function()
+    local s = Fight({ dots = 12, cooldowns = true })
+    eq(Queue(s, 2), "shadowfiend, mind_blast +1.5", "cooldowns on, full mana")
+    -- Not on a target about to die.
+    s.ns.Targets.TimeToDie = function() return 10 end
+    eq(Queue(s, 1), "mind_blast", "10 seconds to live")
+    s = Fight({ dots = 12, cooldowns = true })
+    Option(s, "shadowfiend", false)
+    eq(Queue(s, 1), "mind_blast", "setting off")
+    s.power.current = 9000
+    eq(Queue(s, 1), "shadowfiend", "setting off, 40% mana")
+    Option(s, "shadowfiend", true)
+    -- Cooldowns off (trash): for mana only.
+    s = Fight({ dots = 12 })
+    eq(Queue(s, 1), "mind_blast", "cooldowns off, full mana")
+    -- On cooldown: the rotation goes on.
+    s = Fight({ dots = 12, cooldowns = true })
+    s.cooldowns["Shadowfiend"] = { s.time, 300 }
+    eq(Queue(s, 1), "mind_blast", "Shadowfiend on cooldown")
+end)
+
+local function Enemies(s, count) s.ns.Targets.ActiveEnemies = function() return count end end
+
+test("3+ enemies: Mind Sear instead of Mind Flay and Mind Blast, the target keeps its DoTs", function()
+    local s, RH = Fight({ dots = 12 })
+    Enemies(s, 2)
+    eq(Queue(s, 2), "mind_blast, mind_flay +1.5", "2 enemies: the single-target rotation")
+    Enemies(s, 3)
+    eq(Queue(s, 2), "mind_sear, mind_sear +5.0", "3 enemies, DoTs up")
+    -- The forced AoE mode counts as 3.
+    s, RH = Fight({ dots = 12 })
+    RH.db.profile.toggles.aoeMode = "aoe"
+    eq(Queue(s, 1), "mind_sear", "AoE mode")
+    -- Nothing up: all three DoTs first.
+    s = Fight()
+    Enemies(s, 4)
+    eq(Queue(s, 4), "vampiric_touch, devouring_plague +1.5, shadow_word_pain +3.0, mind_sear +4.5", "4 enemies, no DoTs")
+    -- 5: Shadow Word: Pain (nothing refreshes it without Mind Flay) is left out.
+    s = Fight()
+    Enemies(s, 5)
+    eq(Queue(s, 3), "vampiric_touch, devouring_plague +1.5, mind_sear +3.0", "5 enemies")
+    -- 6 and more: Mind Sear alone does more than a DoT's cast time.
+    s = Fight()
+    Enemies(s, 6)
+    eq(Queue(s, 2), "mind_sear, mind_sear +5.0", "6 enemies")
+    -- A target about to die gets no DoTs.
+    s = Fight()
+    Enemies(s, 3)
+    s.ns.Targets.TimeToDie = function() return 5 end
+    eq(Queue(s, 1), "mind_sear", "3 enemies, 5 seconds to live")
+end)
+
+test("Mind Sear is cut after a tick for a DoT, like Mind Flay", function()
+    local s = Fight({ dots = 3.4 })
+    Enemies(s, 3)
+    -- 2.3s left after the first tick (not due), 1.3s after the second.
+    eq(Queue(s, 2), "mind_sear, vampiric_touch +2.0", "cut after the second tick for Vampiric Touch")
+    s = Fight({ dots = 12 })
+    Enemies(s, 3)
+    eq(Queue(s, 2), "mind_sear, mind_sear +5.0", "nothing due: the whole channel")
+    -- Moving: the instant.
+    s.speed = 7
+    eq(Queue(s, 1), "shadow_word_death", "moving")
+end)
+
 test("simulator: Shadow with casts, channels and DoTs", function()
     local s = Fight({ haste = 1250 })
     local summary = s.ns.Sim.Summarize(s.ns.Recommender:GetAPL(), { seconds = 180, cooldowns = true }, 2)
@@ -161,4 +240,15 @@ test("simulator: Shadow with casts, channels and DoTs", function()
     truthy((casts.mind_flay or 0) > 10, "Mind Flay per minute " .. tostring(casts.mind_flay))
     truthy((casts.shadow_word_pain or 0) < 1, "Shadow Word: Pain kept up by Mind Flay: " .. tostring(casts.shadow_word_pain))
     for key, value in pairs(uptime) do truthy(value > 90, key .. " uptime " .. value) end
+    truthy((casts.shadowfiend or 0) > 0, "Shadowfiend used")
+    -- 3 enemies: Mind Sear, with the DoTs kept up on the target.
+    summary = s.ns.Sim.Summarize(s.ns.Recommender:GetAPL(), { seconds = 180, cooldowns = true, enemies = 3 }, 2)
+    casts, uptime = {}, {}
+    for _, c in ipairs(summary.casts) do casts[c.key] = c.perMinute end
+    for _, d in ipairs(summary.debuffs) do uptime[d.key] = d.uptime end
+    truthy(summary.gcdUsage > 95, "3 enemies: time spent casting " .. summary.gcdUsage)
+    truthy((casts.mind_sear or 0) > 8, "Mind Sear per minute " .. tostring(casts.mind_sear))
+    eq(casts.mind_flay, nil, "no Mind Flay")
+    eq(casts.mind_blast, nil, "no Mind Blast")
+    for key, value in pairs(uptime) do truthy(value > 85, "3 enemies: " .. key .. " uptime " .. value) end
 end)

@@ -35,7 +35,7 @@ If something is off: `/rh report` right when it happens, and paste it into a
 | Arms | Overpower after a dodge and with Taste for Blood, only in Battle Stance; Rend isn't clipped early. |
 | Enhancement | Totems read correctly (fire totem remains); shocks share a cooldown; Fire Nova only with a fire totem; imbue checklist. |
 | Elemental | Lava Burst skipped when Flame Shock would drop mid-cast; no Totem of Wrath reminder while Fire Elemental is out. |
-| Shadow | Mind Flay is cut after a tick for Mind Blast or Vampiric Touch (the icon counts to the tick); haste read (GCD in `/rh snapshot`); only instants while moving. |
+| Shadow | Mind Flay is cut after a tick for Mind Blast or Vampiric Touch (the icon counts to the tick); Vampiric Touch shows as its timer reaches the cast time, and its first tick after a recast comes a full tick later; Shadowfiend first on a boss with CDs on; Mind Sear (cut for a DoT) from 3 enemies; haste read (GCD in `/rh snapshot`); only instants while moving. |
 | Fire | Scorch skipped when another Improved Scorch / Winter's Chill is up; Pyroblast lights up with Hot Streak. |
 | Arcane | Arcane Blast stacks read from the debuff on you; Missiles with Missile Barrage (2.5 s) vs without (5 s); the 35% mana point. |
 | Frost Mage | Deep Freeze with Fingers of Frost; Frostfire Bolt instant with Brain Freeze (buff named "Fireball!"). |

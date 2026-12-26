@@ -181,6 +181,7 @@ them too. Unknown names are compile errors listing the known ones. The settings 
 | Feral, Subtlety | `not_behind`: Mangle instead of Shred / Hemorrhage instead of Backstab and Ambush |
 | Blood | `rune_tap_health`, `vampiric_blood_health` (tanking) |
 | Protection Paladin | `divine_protection_health` (0 never), `sacred_shield`, `avenging_wrath`, `consecration_mana`, `righteous_fury` |
+| Shadow Priest | `shadowfiend` (on cooldown; off: only below 50% mana) |
 | Unholy | `gargoyle_wait`: how long a ready Gargoyle waits for a burst window |
 | Hunters | `viper_below`, `dragonhawk_above`: aspect switching by mana % |
 

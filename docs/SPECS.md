@@ -78,7 +78,7 @@ Legend: role · power · engine features needed · notes.
 
 ### Priest — mana
 
-- [ ] **Shadow** (DPS) · E1, E2, E7 · implemented in 1.20.0, waiting on an in-game check · Vampiric Touch, Shadow Word: Pain, Devouring Plague upkeep, Mind Blast, Mind Flay filler, Shadowfiend.
+- [ ] **Shadow** (DPS) · E1, E2, E7 · implemented in 1.20.0, waiting on an in-game check · Vampiric Touch, Shadow Word: Pain, Devouring Plague upkeep, Mind Blast, Mind Flay filler, Shadowfiend. Tuned with WoWSims in 1.46.0 (Vampiric Touch timing, Shadowfiend on cooldown, Mind Sear from 3 enemies).
 
 ## Suggested order
 

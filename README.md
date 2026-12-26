@@ -23,7 +23,7 @@ tune, read and edit in game.
 | Paladin | Retribution, Protection | Retribution: first come, first served priority. Protection (tank): the 969 rotation, Holy Shield and Divine Plea kept up, Divine Protection at low health. Which Judgement to use is a setting. |
 | Warrior | Fury, Arms | Heroic Strike / Cleave on the next swing with spare rage; the rage countdown learns your income during the fight. |
 | Shaman | Enhancement, Elemental | Maelstrom Weapon, shocks, totems; the checklist wants weapon imbues. |
-| Priest | Shadow | DoTs kept up; Mind Flay is cut after a tick for Mind Blast or a DoT refresh. |
+| Priest | Shadow | DoTs kept up (Vampiric Touch recast so it lands as the old one ends); Mind Flay is cut after a tick for Mind Blast or a DoT refresh; Mind Sear from 3 enemies; Shadowfiend on cooldown. Tuned with WoWSims. |
 | Mage | Fire, Arcane, Frost | Hot Streak, Arcane Blast stacks and mana, Fingers of Frost and Brain Freeze. |
 | Warlock | Affliction, Destruction, Demonology | Your curse is a setting; Backdraft, Molten Core and Decimation; Drain Soul cut for Haunt. |
 | Druid | Balance, Feral (cat) | Eclipse; cat energy, Savage Roar, Rip, Clearcasting. |

@@ -39,7 +39,8 @@ ns.RegisterClass("PRIEST", {
                     fx.ApplyDebuff(s, "shadow_word_pain", 18)
                 end
             end },
-        mind_sear = { id = 53023, mana = 28, channel = 5 },
+        -- Cut after a tick for a DoT on the target, like Mind Flay.
+        mind_sear = { id = 53023, mana = 28, channel = 5, ticks = 5 },
         shadow_word_death = { id = 48158, mana = 12, cooldown = 12 },
         shadowfiend = { id = 34433, cooldown = 300 },
         -- 6 seconds of damage reduction and 36% of your mana back.
