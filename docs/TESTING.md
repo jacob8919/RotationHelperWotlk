@@ -44,7 +44,7 @@ If something is off: `/rh report` right when it happens, and paste it into a
 | Destruction | Backdraft makes the next casts (and their GCD) faster; Curse of Doom on bosses, Agony otherwise; Immolate straight back after Conflagrate (unglyphed). |
 | Demonology | Molten Core Incinerates; Decimation Soul Fire below 35%; Immolation Aura only in Metamorphosis. |
 | Balance | Eclipse buffs detected (IDs 48518 / 48517); keeps casting the last eclipse's spell; Moonfire suggested with the Glyph of Starfire or 2 pieces of Tier 9 and not without (setting "Moonfire"); the potion in a Lunar Eclipse; Hurricane from the number of enemies in its setting. |
-| Feral cat | Energy countdown; Clearcasting makes the next icon free; Rip vs Ferocious Bite at 5 points. |
+| Feral cat | Energy countdown; Clearcasting makes the next icon free, and that icon is Shred at 5 points too; Rip vs Ferocious Bite at 5 points. 3+ enemies: Rake for Savage Roar's point and on the target (up to 4 enemies), then Swipe. With Embersoul: 20 energy back after a 5-point finisher, no Faerie Fire in Berserk above 15 energy. |
 | Combat | Energy countdown; combo points; Rupture vs Eviscerate. |
 | Assassination | Hunger for Blood with someone else's bleed; Vanish for Overkill; Envenom at 4 points. |
 | Subtlety | Ambush and Premeditation during Shadow Dance; energy pooled (no Backstab) just before it; finishers keep up with Honor Among Thieves. |

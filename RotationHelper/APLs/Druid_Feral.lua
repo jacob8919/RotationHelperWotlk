@@ -2,12 +2,14 @@ local ADDON_NAME, ns = ...
 
 -- Default Feral (cat) Druid priority for 3.3.5a:
 --   Faerie Fire and Mangle debuffs (anyone's count) > Savage Roar (even at 1
---   point; at 5 points refreshed early when it would run out with Rip) > Rip
---   at 5 points > Rake once it's off > Ferocious Bite at 5 points when Rip and
---   Savage Roar have over 5 seconds left (or the target is about to die) >
---   Shred to build points > at 5 points, pool for the next Rip or Savage Roar
---   (Shredding rather than capping energy)
--- Tuned with WoWSims WotLK (docs/WHITEMANE.md, "DPS tuning").
+--   point; at 5 points refreshed early when it would run out with Rip) >
+--   Clearcasting on Shred, whatever the points > Rip at 5 points > Rake once
+--   it's off > Ferocious Bite at 5 points when Rip and Savage Roar have over 5
+--   seconds left (or the target is about to die) > Shred to build points > at
+--   5 points, pool for the next Rip or Savage Roar (Shredding rather than
+--   capping energy)
+-- Tuned with WoWSims WotLK, lately on Whitemane's fork of it
+-- (docs/WHITEMANE.md, "DPS tuning" and "Feral cat, second pass").
 -- Mangle instead of Shred when you can't get behind (a setting).
 -- Tiger's Fury (60 energy with King of the Jungle, about +8% DPS) whenever
 -- the energy won't cap by the end of the GCD (10 less with Clearcasting, a
@@ -16,7 +18,10 @@ local ADDON_NAME, ns = ...
 -- after a Tiger's Fury, so the next one comes back once Berserk is over.
 -- With Whitemane's Glyph of Omen of Clarity: Faerie Fire on cooldown for a
 -- guaranteed Clearcasting, spent on Shred straight away.
--- 3+ enemies: Savage Roar, then Swipe (Cat).
+-- With Embersoul (Whitemane's scythe: finishers give back 4 energy a point):
+-- no Faerie Fire during Berserk above 15 energy.
+-- 3+ enemies: Savage Roar (its point from Rake), Rake on the target on packs
+-- of up to 4, then Swipe (Cat).
 --
 -- In Bear Form (Dire Bear Form) the bear tanking priority runs instead, so
 -- the same rotation covers cat DPS and bear tanking; just shift.
@@ -49,22 +54,27 @@ actions+=/run_action_list,name=aoe,if=active_enemies>=3
 actions+=/faerie_fire_feral,if=!debuff.faerie_fire.up
 actions+=/mangle_cat,if=!debuff.mangle.up
 actions+=/savage_roar,if=buff.savage_roar.remains<2
+# Clearcasting goes on Shred, the most expensive button, at 5 points too:
+# ahead of Rip, Bite and the early Roar, and never left waiting while pooling
+# (with the glyph, Faerie Fire can't proc another one until it's spent).
+actions+=/shred,if=buff.clearcasting.up&!option.not_behind
 # At 5 points, a Roar that would run out with Rip: refresh it now, so the new
 # one (34s) lasts well past the next Rip instead of both coming due together.
 actions+=/savage_roar,if=combo_points=5&dot.rip.up&dot.rip.remains<=10&buff.savage_roar.remains<=dot.rip.remains+4&target.time_to_die>20
 actions+=/rip,if=combo_points=5&dot.rip.remains<2&target.time_to_die>10
 # Dying before a Rip would finish: Bite instead.
 actions+=/ferocious_bite,if=combo_points=5&target.time_to_die<=10
-# Glyph of Omen of Clarity (Whitemane): spend Clearcasting on Shred right away,
-# so Faerie Fire's 6 second cooldown can proc it again.
-actions+=/shred,if=glyph.omen_of_clarity.enabled&buff.clearcasting.up&!option.not_behind&combo_points<5
+# Not behind: Mangle is cheap, so at 5 points Clearcasting is worth more on
+# the finisher (with the glyph, Mangle right away below 5 points).
 actions+=/mangle_cat,if=glyph.omen_of_clarity.enabled&buff.clearcasting.up&option.not_behind&combo_points<5
 # With the glyph, hold builders for Faerie Fire coming off cooldown in under
 # half a second (unless energy is high): its free Shred is worth the wait.
 actions+=/variable,name=ff_soon,value=glyph.omen_of_clarity.enabled&talent.omen_of_clarity.enabled&cooldown.faerie_fire_feral.remains>0&cooldown.faerie_fire_feral.remains<0.5&energy<80&!buff.clearcasting.up
 actions+=/rake,if=!dot.rake.up&target.time_to_die>9&!variable.ff_soon
 # ...and Faerie Fire on cooldown for a free Clearcasting (not when about to cap energy).
-actions+=/faerie_fire_feral,if=glyph.omen_of_clarity.enabled&talent.omen_of_clarity.enabled&!buff.clearcasting.up&energy<87
+# With Embersoul (Whitemane's scythe: finishers give energy back) Berserk has
+# more energy than GCDs, so Faerie Fire only below 15 energy during it.
+actions+=/faerie_fire_feral,if=glyph.omen_of_clarity.enabled&talent.omen_of_clarity.enabled&!buff.clearcasting.up&energy<87&(set_bonus.embersoul<1|!buff.berserk.up|energy<15)
 actions+=/ferocious_bite,if=combo_points=5&dot.rip.remains>5&buff.savage_roar.remains>5
 actions+=/shred,if=!option.not_behind&combo_points<5&!variable.ff_soon
 actions+=/mangle_cat,if=option.not_behind&combo_points<5&!variable.ff_soon
@@ -92,13 +102,18 @@ actions.cooldowns+=/trinket2
 actions.cooldowns+=/potion,if=buff.bloodlust.up|buff.berserk.up|target.time_to_die<30
 
 ## 3+ targets
-# Savage Roar up (it boosts Swipe too), building its point with Mangle,
-# then Swipe. With the glyph, Faerie Fire's Clearcasting makes a Swipe free.
-actions.aoe=savage_roar,if=buff.savage_roar.remains<2&combo_points>=1
-actions.aoe+=/mangle_cat,if=buff.savage_roar.remains<2&combo_points=0
+# Savage Roar up (it boosts Swipe too) at one point, built with Rake when Roar
+# is about to run out: Rake's bleed is worth more than a Mangle. On packs of
+# up to 4 Rake also stays on the target (there its bleed beats a Swipe). With
+# the glyph, Faerie Fire's Clearcasting makes a Swipe free, and Swipe waits
+# for a Faerie Fire under a second away.
+actions.aoe=savage_roar,if=buff.savage_roar.remains<1&combo_points>=1
+actions.aoe+=/rake,if=buff.savage_roar.remains<1&combo_points=0
 actions.aoe+=/swipe_cat,if=buff.clearcasting.up
-actions.aoe+=/faerie_fire_feral,if=glyph.omen_of_clarity.enabled&talent.omen_of_clarity.enabled&!buff.clearcasting.up&energy<90
-actions.aoe+=/swipe_cat
+actions.aoe+=/rake,if=!dot.rake.up&active_enemies<=4&target.time_to_die>9
+actions.aoe+=/faerie_fire_feral,if=glyph.omen_of_clarity.enabled&talent.omen_of_clarity.enabled&!buff.clearcasting.up&energy<87
+actions.aoe+=/variable,name=ff_soon,value=glyph.omen_of_clarity.enabled&talent.omen_of_clarity.enabled&cooldown.faerie_fire_feral.remains>0&cooldown.faerie_fire_feral.remains<0.9&energy<80&!buff.clearcasting.up
+actions.aoe+=/swipe_cat,if=!variable.ff_soon
 
 ## Bear tanking
 actions.bear=berserk,if=toggle.cooldowns

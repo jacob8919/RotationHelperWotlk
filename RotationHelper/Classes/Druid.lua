@@ -42,6 +42,14 @@ local function CatCost(base, extra)
     end
 end
 
+-- Embersoul, Scythe of the Cat God (Whitemane's custom weapon and its
+-- upgrade): finishing moves restore 4 energy per combo point spent.
+local function EmbersoulRefund(s)
+    if ((ns.Items and ns.Items.setPieces.embersoul) or 0) > 0 then
+        s.power = math.min(s.powerMax, s.power + 4 * (s.comboPointsSpent or 0))
+    end
+end
+
 -- Balance: Moonfire's uptime is only reported when the rotation keeps it up
 -- (the `moonfire` setting of APLs/Druid_Balance.lua: with the Glyph of
 -- Starfire or 2 pieces of Tier 9, unless set to always or never).
@@ -94,10 +102,14 @@ ns.RegisterClass("DRUID", {
         -- Omen of Clarity: about 3.5 procs a minute in Cat Form.
         { aura = "clearcasting", duration = 15,
           perMinute = function(spec) return spec:TalentRank("omen_of_clarity") > 0 and 3.5 or 0 end },
+        -- Primal Fury: a crit with a combo move gives a second point (about half of them crit).
+        { aura = "primal_fury", comboPoints = 1, on = { shred = true, mangle_cat = true, rake = true },
+          chance = function(spec) return 0.25 * spec:TalentRank("primal_fury") end },
     },
 
     -- Tier 9 Balance (Malfurion's / Runetotem's Regalia): with 2 pieces Moonfire's ticks can crit.
-    itemSets = { tier9_balance = { { 48158, 48187 } } },
+    -- Embersoul isn't a set: one "piece" means the weapon is equipped (set_bonus.embersoul>=1).
+    itemSets = { tier9_balance = { { 48158, 48187 } }, embersoul = { 128858, 315010 } },
 
     specs = { balance = true, feral_combat = true, restoration = false },
 
@@ -134,12 +146,21 @@ ns.RegisterClass("DRUID", {
             apply = function(s, spec, fx) fx.ApplyDebuff(s, "rake", 9) end },
         -- Glyph of Rip: +4 seconds.
         rip = { id = 49800, energy = 30, finisher = true,
-            apply = function(s, spec, fx) fx.ApplyDebuff(s, "rip", spec:HasGlyph("rip") and 16 or 12) end },
+            apply = function(s, spec, fx)
+                fx.ApplyDebuff(s, "rip", spec:HasGlyph("rip") and 16 or 12)
+                EmbersoulRefund(s)
+            end },
         savage_roar = { id = 52610, energy = 25, finisher = true,
-            apply = function(s, spec, fx) fx.ApplyBuff(s, "savage_roar", 9 + 5 * (s.comboPointsSpent or 1)) end },
+            apply = function(s, spec, fx)
+                fx.ApplyBuff(s, "savage_roar", 9 + 5 * (s.comboPointsSpent or 1))
+                EmbersoulRefund(s)
+            end },
         -- Uses up to 30 more energy for more damage.
         ferocious_bite = { id = 48577, energy = 35, finisher = true,
-            apply = function(s, spec, fx) s.power = math.max(0, s.power - 30) end },
+            apply = function(s, spec, fx)
+                s.power = math.max(0, s.power - 30)
+                EmbersoulRefund(s)
+            end },
         -- King of the Jungle: 20 energy per rank. Can't be used during Berserk.
         tigers_fury = { id = 50213, cooldown = 30, offGcd = true, blockedBy = "berserk",
             energyGain = function(spec) return 20 * spec:TalentRank("king_of_the_jungle") end,

@@ -6,8 +6,8 @@ Clearcasting 16870; Faerie Fire debuff 770.
 """
 import json, os, sys
 
-MANGLE, SHRED, RAKE, RIP, ROAR, BITE, TF, BERSERK, FF, CC, FFDEBUFF = (
-    48566, 48572, 48574, 49800, 52610, 48577, 50213, 50334, 16857, 16870, 770)
+MANGLE, SHRED, RAKE, RIP, ROAR, BITE, TF, BERSERK, FF, CC, FFDEBUFF, SWIPE = (
+    48566, 48572, 48574, 49800, 52610, 48577, 50213, 50334, 16857, 16870, 770, 62078)
 
 def const(v): return {"const": {"val": str(v)}}
 def sec(v): return const(f"{v}s")
@@ -22,6 +22,8 @@ def OR(*v): return {"or": {"vals": list(v)}}
 def NOT(v): return {"not": {"val": v}}
 energy = {"currentEnergy": {}}
 cp = {"currentComboPoints": {}}
+excess = {"catExcessEnergy": {}}
+targets = {"numberTargets": {}}
 fight_left = {"remainingTime": {}}
 def buff(id): return {"auraIsActive": {"auraId": {"spellId": id}}}
 def buff_left(id): return {"auraRemainingTime": {"auraId": {"spellId": id}}}
@@ -35,9 +37,12 @@ def cast(id, cond=None):
     return {"action": a}
 
 def apl(lines):
+    # A line {"prepull": seconds, "spell": id} is a pre-pull cast, not part of the priority list.
+    prepull = [{"action": {"castSpell": {"spellId": {"spellId": l["spell"]}}}, "doAtValue": sec(-l["prepull"])}
+               for l in lines if "prepull" in l]
     return {"type": "TypeAPL",
-            "prepullActions": [],
-            "priorityList": [{"action": {"autocastOtherCooldowns": {}}}] + lines}
+            "prepullActions": prepull,
+            "priorityList": [{"action": {"autocastOtherCooldowns": {}}}] + [l for l in lines if "prepull" not in l]}
 
 def write(name, lines, outdir):
     with open(os.path.join(outdir, name + ".apl.json"), "w") as f:
@@ -67,13 +72,51 @@ def addon(o=None):
         berserk_bite_energy=None,      # during Berserk, Bite only at or below this energy
         roar_clip=None,                # (leeway, max rip left): at 5 points refresh Roar early when it ends near Rip
         rake_reserve=False,            # hold Shred so Rake can be refreshed the moment it drops
+        cc_shred_any=False,            # Clearcasting goes to Shred at 5 points too, before Rip, Bite and the early Roar
+        ff_berserk_energy=None,        # during Berserk, glyph Faerie Fire only below this energy
+        hold_in_berserk=True,          # ...and whether builders still wait for it during Berserk
+        berserk_rip=False,             # Berserk only with Rip up and no Clearcasting
+        shred_excess=None,             # Shred only with energy left over after the coming refreshes (WoWSims'
+                                       # "excess energy"), or above this energy
+        bite_excess=False,             # Bite only when the energy left after it covers the coming refreshes
+        aoe_at=3,                      # the pack list from this many enemies (None: never)
+        aoe_builder="mangle",          # what builds Savage Roar's combo point on a pack: mangle or rake
+        aoe_build_at=2,                # ...when Roar has less than this left (and no points)
+        aoe_roar=2,                    # pack: Roar when it has less than this left
+        aoe_rake=False,                # pack: keep Rake on the target
+        aoe_rake_max=None,             # ...only up to this many enemies
+        aoe_mangle=False,              # pack: keep the Mangle debuff on the target
+        aoe_bite=None,                 # pack: Bite at 5 points when Roar has more than this left
+        prepull_berserk=None,          # Berserk this many seconds before the pull (a pull timer)
+        berserk_opener=None,           # Berserk without waiting for Tiger's Fury in the first N seconds of the fight
+        glyph=True,                    # Glyph of Omen of Clarity: Faerie Fire on cooldown for Clearcasting
+        front=False,                   # "not behind the target": Mangle instead of Shred
+        cc_swipe_at=None,              # one-target priority: Clearcasting goes to Swipe from this many enemies
+        aoe_rip=False,                 # pack: Rip at 5 points (only useful with aoe_rake, which builds them)
+        aoe_ff_energy=90,              # pack: glyph Faerie Fire below this energy
+        aoe_ff_berserk=None,           # pack: during Berserk, Faerie Fire only below this energy
+        aoe_wait_ff=None,              # pack: hold Swipe when Faerie Fire is ready within this many seconds
+        swipe_at=None,                 # one-target priority: Swipe instead of Shred as the filler from this many
+                                       # enemies (Clearcasting too); points then come from Rake and Mangle only
+        swipe_keep=("rake", "rip", "bite"),   # ...and which of these it keeps using
     ), **(o or {}))
+    ST = lambda c=None: c
+    if o["aoe_at"]:
+        ST = lambda c=None: lt(targets, const(o["aoe_at"])) if c is None else AND(lt(targets, const(o["aoe_at"])), c)
+    swiping = ge(targets, const(o["swipe_at"])) if o["swipe_at"] else None
     hold = None
-    if o["wait_ff"] is not None:
+    if o["wait_ff"] is not None and o["glyph"]:
         hold = AND(lt(cd_left(FF), sec(o["wait_ff"])), gt(cd_left(FF), sec(0)), lt(energy, const(o["wait_ff_energy"])), NOT(buff(CC)))
+        if not o["hold_in_berserk"]: hold = AND(hold, NOT(buff(BERSERK)))
     L = []
+    if o["prepull_berserk"] is not None:
+        L.append({"prepull": o["prepull_berserk"], "spell": BERSERK})
+    if o["berserk_opener"] is not None:
+        L.append(cast(BERSERK, lt({"currentTime": {}}, sec(o["berserk_opener"]))))
     if o["berserk_rule"] == "tf":
-        L.append(cast(BERSERK, OR(buff(TF), gt(cd_left(TF), sec(15)))))
+        bk = OR(buff(TF), gt(cd_left(TF), sec(15)))
+        if o["berserk_rip"]: bk = AND(bk, OR(dot(RIP), NOT(ST())) if o["aoe_at"] else dot(RIP), NOT(buff(CC)))
+        L.append(cast(BERSERK, bk))
     else:
         L.append(cast(BERSERK))
     if o["tf_energy"] is not None:
@@ -83,35 +126,92 @@ def addon(o=None):
                       AND(buff(CC), lt(energy, const(o["tf_energy"] - o["tf_cc"]))))]
         if o["tf_berserk_block"]: tfc.append(NOT(buff(BERSERK)))
         L.append(cast(TF, AND(*tfc)))
-    L.append(cast(FF, NOT(debuff(FFDEBUFF))))
-    L.append(cast(MANGLE, NOT(debuff(MANGLE))))
-    L.append(cast(ROAR, AND(ge(cp, const(1)), lt(buff_left(ROAR), sec(o["roar_refresh"])))))
+
+    # The pack list (actions.aoe): nothing below it runs from aoe_at enemies.
+    if o["aoe_at"]:
+        A = []
+        A.append(cast(ROAR, AND(ge(cp, const(1)), lt(buff_left(ROAR), sec(o["aoe_roar"])))))
+        builder = MANGLE if o["aoe_builder"] == "mangle" else RAKE
+        A.append(cast(builder, AND(eq(cp, const(0)), lt(buff_left(ROAR), sec(o["aoe_build_at"])))))
+        if o["aoe_rip"]:
+            A.append(cast(RIP, AND(eq(cp, const(5)), lt(dot_left(RIP), sec(2)), gt(fight_left, sec(10)))))
+        if o["aoe_mangle"]:
+            A.append(cast(MANGLE, NOT(debuff(MANGLE))))
+        A.append(cast(SWIPE, buff(CC)))
+        if o["aoe_rake"]:
+            rc = [NOT(dot(RAKE)), gt(fight_left, sec(9))]
+            if o["aoe_rake_max"]: rc.append(le(targets, const(o["aoe_rake_max"])))
+            A.append(cast(RAKE, AND(*rc)))
+        if o["aoe_bite"] is not None:
+            A.append(cast(BITE, AND(eq(cp, const(5)), gt(buff_left(ROAR), sec(o["aoe_bite"])))))
+        affc = [NOT(buff(CC)), lt(energy, const(o["aoe_ff_energy"]))]
+        if o["aoe_ff_berserk"] is not None:
+            affc.append(OR(NOT(buff(BERSERK)), lt(energy, const(o["aoe_ff_berserk"]))))
+        A.append(cast(FF, AND(*affc)))
+        if o["aoe_wait_ff"] is not None:
+            A.append(cast(SWIPE, NOT(AND(lt(cd_left(FF), sec(o["aoe_wait_ff"])), gt(cd_left(FF), sec(0)),
+                                         lt(energy, const(80))))))
+        else:
+            A.append(cast(SWIPE))
+        for a in A:
+            c = a["action"].get("condition")
+            a["action"]["condition"] = ge(targets, const(o["aoe_at"])) if c is None else AND(ge(targets, const(o["aoe_at"])), c)
+            L.append(a)
+
+    S = []
+    FILL = MANGLE if o["front"] else SHRED
+    S.append(cast(FF, NOT(debuff(FFDEBUFF))))
+    S.append(cast(MANGLE, NOT(debuff(MANGLE))))
+    S.append(cast(ROAR, AND(ge(cp, const(1)), lt(buff_left(ROAR), sec(o["roar_refresh"])))))
+    keep = o["swipe_keep"]
+    if swiping is not None:
+        # Swipe as the filler: Roar's point comes from Rake (when kept) or Mangle.
+        S.append(cast(SWIPE, AND(swiping, buff(CC))))
+        if "rake" not in keep:
+            S.append(cast(MANGLE, AND(swiping, eq(cp, const(0)), lt(buff_left(ROAR), sec(2)))))
+    notsw = (lambda c: c) if swiping is None else (lambda c: AND(NOT(swiping), c))
+    if o["cc_swipe_at"]:
+        S.append(cast(SWIPE, AND(buff(CC), ge(targets, const(o["cc_swipe_at"])))))
+    if o["cc_shred_any"]:
+        S.append(cast(FILL, notsw(buff(CC))))
     if o["roar_clip"]:
         leeway, maxrip = o["roar_clip"]
         # Roar ends no later than Rip + leeway, Rip ends soon enough that a 34s Roar lasts well past it.
-        L.append(cast(ROAR, AND(eq(cp, const(5)), dot(RIP), le(dot_left(RIP), sec(maxrip)),
+        S.append(cast(ROAR, AND(eq(cp, const(5)), dot(RIP), le(dot_left(RIP), sec(maxrip)),
                                 OR(*[AND(ge(dot_left(RIP), sec(r)), le(buff_left(ROAR), sec(r + 1 + leeway)))
                                      for r in range(0, maxrip + 1)]),
                                 gt(fight_left, sec(20)))))
-    L.append(cast(RIP, AND(eq(cp, const(5)), lt(dot_left(RIP), sec(o["rip_refresh"])), gt(fight_left, sec(10)))))
-    L.append(cast(BITE, AND(eq(cp, const(5)), le(fight_left, sec(10)))))
-    if o["cc_shred_first"]:
-        L.append(cast(SHRED, AND(buff(CC), lt(cp, const(5)))))
+    kept = lambda name, c: c if swiping is None or name in keep else AND(NOT(swiping), c)
+    S.append(cast(RIP, kept("rip", AND(eq(cp, const(5)), lt(dot_left(RIP), sec(o["rip_refresh"])), gt(fight_left, sec(10))))))
+    S.append(cast(BITE, kept("bite", AND(eq(cp, const(5)), le(fight_left, sec(10))))))
+    if o["cc_shred_first"] and not o["cc_shred_any"]:
+        S.append(cast(FILL, notsw(AND(buff(CC), lt(cp, const(5))))))
     rk = [lt(dot_left(RAKE), sec(o["rake_refresh"])), gt(fight_left, sec(9))]
     if hold is not None: rk.append(NOT(hold))
-    L.append(cast(RAKE, AND(*rk)))
+    S.append(cast(RAKE, kept("rake", AND(*rk))))
     ffc = [NOT(buff(CC)), lt(energy, const(o["ff_energy"]))]
     if o["ff_avoid_rip"]:
         ffc.append(NOT(AND(eq(cp, const(5)), lt(dot_left(RIP), sec(o["rip_refresh"] + 1)))))
-    L.append(cast(FF, AND(*ffc)))
+    if o["ff_berserk_energy"] is not None:
+        ffc.append(OR(NOT(buff(BERSERK)), lt(energy, const(o["ff_berserk_energy"]))))
+    if o["glyph"]:
+        S.append(cast(FF, AND(*ffc)))
     bc = [eq(cp, const(5)), gt(dot_left(RIP), sec(o["bite_rip"])), gt(buff_left(ROAR), sec(o["bite_roar"]))]
     if o["bite_no_cc"]: bc.append(NOT(buff(CC)))
     if o["bite_max_energy"] is not None: bc.append(lt(energy, const(o["bite_max_energy"])))
     if o["berserk_bite_energy"] is not None:
         bc.append(OR(NOT(buff(BERSERK)), le(energy, const(o["berserk_bite_energy"]))))
-    L.append(cast(BITE, AND(*bc)))
+    if o["bite_excess"]:
+        bc.append(OR(AND(NOT(buff(BERSERK)), ge(excess, const(35))), AND(buff(BERSERK), ge(excess, const(17.5)))))
+    S.append(cast(BITE, kept("bite", AND(*bc))))
+    if swiping is not None:
+        # Points nothing here spends (no Rip, no Bite) aren't worth pooling for: Swipe.
+        S.append(cast(SWIPE, AND(swiping, OR(lt(cp, const(5)), ge(energy, const(o["pool_shred"]))))
+                      if ("rip" in keep or "bite" in keep) else swiping))
     sh = [lt(cp, const(5))]
     if hold is not None: sh.append(NOT(hold))
+    if o["shred_excess"] is not None:
+        sh.append(OR(buff(CC), buff(BERSERK), ge(excess, const(42)), ge(energy, const(o["shred_excess"]))))
     if o["rake_reserve"]:
         # Hold Shred when Rake (35) drops before energy covers Shred (37) + Rake: rake_left < (72 - energy) / 10.
         holds = []
@@ -119,8 +219,12 @@ def addon(o=None):
             holds.append(AND(ge(energy, const(e)), lt(energy, const(e + 4)), dot(RAKE),
                              lt(dot_left(RAKE), sec(round((72 - e) / 10, 2)))))
         sh.append(NOT(AND(NOT(buff(CC)), OR(*holds))))
-    L.append(cast(SHRED, AND(*sh)))
-    L.append(cast(SHRED, ge(energy, const(o["pool_shred"]))))
+    S.append(cast(FILL, notsw(AND(*sh))))
+    S.append(cast(FILL, notsw(ge(energy, const(o["pool_shred"] - (5 if o["front"] else 0))))))
+    for a in S:
+        a["action"]["condition"] = ST(a["action"].get("condition"))
+        if a["action"]["condition"] is None: del a["action"]["condition"]
+        L.append(a)
     return L
 
 # ---------------------------------------------------------------------------
@@ -131,7 +235,6 @@ MANGLE_BEAR, LACERATE, SWIPE_BEAR, MAUL, DEMO, ENRAGE, SURV, BARK = (
 rage = {"currentRage": {}}
 health_pct = {"currentHealthPercent": {}}
 lac_stacks = {"auraNumStacks": {"sourceUnit": {"type": "CurrentTarget"}, "auraId": {"spellId": LACERATE}}}
-targets = {"numberTargets": {}}
 def maul(cond=None):
     a = {"castSpell": {"spellId": {"spellId": MAUL, "tag": 1}}}
     if cond is not None: a["condition"] = cond

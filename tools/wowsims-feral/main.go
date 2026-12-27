@@ -14,17 +14,20 @@ import (
 	_ "github.com/wowsims/wotlk/sim/common"
 	"github.com/wowsims/wotlk/sim/core"
 	"github.com/wowsims/wotlk/sim/core/proto"
-	"github.com/wowsims/wotlk/sim/druid"
 	"github.com/wowsims/wotlk/sim/druid/feral"
 	"github.com/wowsims/wotlk/sim/druid/tank"
 )
 
 var names = map[int32]string{
 	48566: "mangle", 48572: "shred", 48574: "rake", 49800: "rip", 52610: "roar", 48577: "bite",
-	50213: "tf", 50334: "berserk", 16857: "ff", 768: "catform", 62078: "swipe",
+	50213: "tf", 50334: "berserk", 16857: "ff", 768: "catform", 62078: "swipecat",
 	48564: "mangle", 48568: "lacerate", 48562: "swipe", 48480: "maul", 48560: "demoroar", 5229: "enrage",
 	61336: "survinst", 22812: "barkskin",
 }
+
+// Set by threat_upstream.go, which is only built on the upstream checkout (it needs
+// whitemane-threat.patch); Whitemane's fork of WoWSims has its own threat values.
+var setWhitemaneThreat func(bool)
 
 func main() {
 	spec := flag.String("spec", "cat", "cat (Feral DPS) or tank (Feral bear tank)")
@@ -37,14 +40,26 @@ func main() {
 	glyphs := flag.String("glyphs", "", "major glyphs: ooc, shred, rip, berserk, maul, survivalinstincts, frenziedregen (comma separated); default by spec")
 	selfDebuffs := flag.Bool("self", true, "the druid keeps up its own debuffs (Mangle, Faerie Fire, and for bears the attack power reduction)")
 	seed := flag.Int64("seed", 101, "random seed")
+	talentsFlag := flag.String("talents", "", "talent string (default: the WoWSims standard build for the spec)")
+	mainhand := flag.Int("mainhand", 0, "item id to put in the main hand instead of the gear set's weapon (enchant and gems kept)")
+	front := flag.Bool("front", false, "cat in front of the target (no Shred)")
+	detail := flag.Bool("detail", false, "also print each ability's share of the damage")
 	flag.Parse()
 
 	feral.RegisterFeralDruid()
 	tank.RegisterFeralTankDruid()
-	druid.WhitemaneThreat = *whitemane
 	isTank := *spec == "tank"
+	if setWhitemaneThreat != nil {
+		setWhitemaneThreat(*whitemane)
+	} else if isTank {
+		fmt.Fprintln(os.Stderr, "note: this checkout has its own threat values; -whitemane does nothing here")
+	}
 	if *gear == "" {
-		*gear = map[bool]string{false: "ui/feral_druid/gear_sets/p1.gear.json", true: "ui/feral_tank_druid/gear_sets/p1.gear.json"}[isTank]
+		*gear = "p1"
+	}
+	if !strings.Contains(*gear, "/") {
+		// A name: one of the checkout's gear sets for the spec (preraid, p1 to p4, ...).
+		*gear = map[bool]string{false: "ui/feral_druid/gear_sets/", true: "ui/feral_tank_druid/gear_sets/"}[isTank] + *gear + ".gear.json"
 	}
 	if *glyphs == "" {
 		*glyphs = map[bool]string{false: "ooc,shred,rip", true: "maul,survivalinstincts,frenziedregen"}[isTank]
@@ -98,12 +113,20 @@ func main() {
 		}
 		var playerSpec interface{}
 		talents := "-503202132322010053120230310511-205503012"
+		equipment := core.EquipmentSpecFromJsonString(string(mustRead(*gear)))
+		if *mainhand != 0 {
+			equipment.Items[proto.ItemSlot_ItemSlotMainHand].Id = int32(*mainhand)
+		}
 		if isTank {
 			playerSpec = &proto.Player_FeralTankDruid{FeralTankDruid: &proto.FeralTankDruid{
 				Options: &proto.FeralTankDruid_Options{InnervateTarget: &proto.UnitReference{}, StartingRage: 20},
 			}}
 			talents = "-503232132322010353120300313511-20350001"
-		} else {
+		}
+		if *talentsFlag != "" {
+			talents = *talentsFlag
+		}
+		if !isTank {
 			playerSpec = &proto.Player_FeralDruid{FeralDruid: &proto.FeralDruid{
 				Options: &proto.FeralDruid_Options{
 					InnervateTarget:   &proto.UnitReference{},
@@ -116,13 +139,13 @@ func main() {
 		player := &proto.Player{
 			Race:            proto.Race_RaceTauren,
 			Class:           proto.Class_ClassDruid,
-			Equipment:       core.EquipmentSpecFromJsonString(string(mustRead(*gear))),
+			Equipment:       equipment,
 			Consumes:        &proto.Consumes{},
 			Buffs:           core.FullIndividualBuffs,
 			TalentsString:   talents,
 			Glyphs:          g,
 			Rotation:        core.APLRotationFromJsonString(string(data)),
-			InFrontOfTarget: isTank,
+			InFrontOfTarget: isTank || *front,
 		}
 		switch s := playerSpec.(type) {
 		case *proto.Player_FeralTankDruid:
@@ -155,6 +178,7 @@ func main() {
 		p := res.RaidMetrics.Parties[0].Players[0]
 		dps := p.Dps
 		casts := map[string]float64{}
+		damage := map[string]float64{}
 		targetThreat := make([]float64, *targets)
 		for _, a := range p.Actions {
 			for _, tm := range a.Targets {
@@ -163,9 +187,15 @@ func main() {
 				}
 			}
 			id := a.Id.GetSpellId()
-			if name, ok := names[id]; ok {
-				for _, t := range a.Targets {
+			name, ok := names[id]
+			for _, t := range a.Targets {
+				if ok {
 					casts[name] += float64(t.Casts)
+					damage[name] += t.Damage
+				} else if id == 0 && a.Id.GetOtherId() != 0 {
+					damage["melee"] += t.Damage
+				} else {
+					damage["other"] += t.Damage
 				}
 			}
 		}
@@ -177,7 +207,9 @@ func main() {
 		sort.Strings(keys)
 		parts := []string{}
 		for _, k := range keys {
-			parts = append(parts, fmt.Sprintf("%s %.1f", k, casts[k]/minutes))
+			if perMinute := casts[k] / minutes; perMinute >= 0.05 {
+				parts = append(parts, fmt.Sprintf("%s %.1f", k, perMinute))
+			}
 		}
 		label := strings.TrimSuffix(aplPath[strings.LastIndex(aplPath, "/")+1:], ".apl.json")
 		if isTank {
@@ -201,6 +233,21 @@ func main() {
 				tps.Stdev/math.Sqrt(float64(*iters)), dps.Avg, perTarget, strings.Join(parts, ", "))
 		} else {
 			fmt.Printf("%-28s %8.1f dps  +/- %4.1f   | per min: %s\n", label, dps.Avg, dps.Stdev/math.Sqrt(float64(*iters)), strings.Join(parts, ", "))
+		}
+		if *detail {
+			total, dk := 0.0, make([]string, 0, len(damage))
+			for k, v := range damage {
+				total += v
+				dk = append(dk, k)
+			}
+			sort.Slice(dk, func(i, j int) bool { return damage[dk[i]] > damage[dk[j]] })
+			shares := []string{}
+			for _, k := range dk {
+				if damage[k] > 0 {
+					shares = append(shares, fmt.Sprintf("%s %.1f%%", k, 100*damage[k]/total))
+				}
+			}
+			fmt.Printf("%-28s damage: %s\n", "", strings.Join(shares, ", "))
 		}
 	}
 }

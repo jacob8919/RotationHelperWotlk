@@ -702,6 +702,123 @@ post says "affect every target with Rend"; the fork applies it). Neither changes
 on a target without the bonus Concussion Blow only moves down, and Rend isn't cast by hand either
 way.
 
+## 15. Feral cat, second pass with WoWSims (2026-12-27)
+
+**What Whitemane changed for cats.** The class post (section 14's source) has one cat entry, the
+Glyph of Omen of Clarity (section 1). Whitemane's fork of WoWSims adds what the post doesn't list:
+Ferocious Bite deals 5% more damage, the upgraded items, and **Embersoul, Scythe of the Cat God**
+(items 128858 and 315010, the weapon of the fork's Ulduar and Trial gear sets): "Your finishing
+moves restore 4 energy per combo point spent."
+
+**Method.** `tools/wowsims-feral` now also builds on the fork (`WOWSIMS_DIR=... ./setup.sh`, nothing
+written into it). Same setup as section 7, but fights of 2 to 5 minutes (210 s +/- 90) and the
+fork's gear sets. One enemy, 10,000 fights per rotation, same seed; "WoWSims" is its own expert
+rotation without its pre-pull Clearcasting and Berserk.
+
+| Gear | WoWSims | Addon before | **Addon now** | Gain |
+|---|---|---|---|---|
+| P1 | 7,776 | 7,725 | **7,767** | +0.55% |
+| P2 (Embersoul) | 10,011 | 9,998 | **10,056** | +0.59% |
+| P2, 4 pieces of Tier 8 (Embersoul) | 9,950 | 9,956 | **10,024** | +0.68% |
+| P3 (upgraded Embersoul) | 12,292 | 12,268 | **12,312** | +0.36% |
+| P4 | 15,947 | 15,788 | **15,907** | +0.75% |
+
+The rotation was already within 1% of WoWSims' expert rotation; it is now level with it (-0.1% and
+-0.3% without Embersoul, +0.2% to +0.7% with it).
+
+3 and more enemies (`./run.sh pack`, 2,000 fights each, every enemy a boss for the whole fight):
+
+| Enemies | P1 | P2 | P4 |
+|---|---|---|---|
+| 3 | 8,399 -> 8,621 (+2.6%) | 10,831 -> 11,180 (+3.2%) | 19,064 -> 20,295 (+6.5%) |
+| 4 | 10,332 -> 10,521 (+1.8%) | 13,393 -> 13,740 (+2.6%) | 23,519 -> 24,783 (+5.4%) |
+| 5 | 12,220 -> 12,420 (+1.6%) | 15,859 -> 16,201 (+2.2%) | 27,765 -> 29,155 (+5.0%) |
+| 6 | 14,089 -> 14,332 (+1.7%) | 18,336 -> 18,747 (+2.2%) | 32,068 -> 33,646 (+4.9%) |
+| 8 | 17,849 -> 18,185 (+1.9%) | 23,230 -> 23,838 (+2.6%) | 40,662 -> 42,708 (+5.0%) |
+
+**Changes kept**
+
+- **Clearcasting goes on Shred at 5 points too** (it was Shred only below 5 points), ahead of Rip,
+  Bite and the early Roar. Before, a Clearcasting at 5 points paid for a Rip (30 energy) or a Bite
+  (35) instead of a Shred (37), or sat unused while the rotation pooled for Rip, which also kept
+  the glyph's Faerie Fire from proccing the next one. +0.55% (P1) and +0.75% (P4) without
+  Embersoul, +0.05% to +0.25% with it. The glyph is no longer a condition: without it the same
+  rule is worth +0.6% (P1) or nothing (P2).
+- **With Embersoul, no Faerie Fire during Berserk above 15 energy.** The energy the weapon gives
+  back makes GCDs the limit during Berserk, and Faerie Fire's free Shred saves only half a Shred
+  there. +0.3% to +0.5% with the weapon (P2, P2 4 pieces, P3); without it 0 (P1) or -0.1% (P4),
+  so the rule checks the weapon (`set_bonus.embersoul`).
+- **3+ enemies: Rake builds Savage Roar's point** (it was Mangle): its bleed is worth more.
+  +1.3% to +1.7% on any pack, +5% in Tier 10 (Rake's ticks crit there).
+- **Rake stays on the target on packs of up to 4** (and not on a target about to die). Against
+  Rake only as the builder: +0.4% to +1.1% at 3 enemies, -0.3% (P1) to +0.7% (P2) at 4, a loss
+  from 5 (P1) or 8 (P2).
+- **Savage Roar on packs in its last second** (it was 2 seconds), and its Rake builder too: -0.1%
+  to +0.4% in P1 and P2, -0.4% to +0.2% in P4.
+- **Swipe waits for a Faerie Fire under 0.9 seconds away** (energy under 80, with the glyph),
+  and Faerie Fire below 87 energy as on one enemy: +0.1% to +0.5% together.
+
+On 2 enemies the one-target priority stays: Swipe as the filler there loses 11% (6,930 against
+7,772 in P1).
+
+**Not behind the target** (the setting): Clearcasting stays on Mangle only below 5 points, since
+Mangle is cheap and at 5 points the finisher gains more from it (Mangle at 5 points: -0.4% to
+-0.7%). The Embersoul rule is worth +0.7% there (P2: 7,966 -> 8,022).
+
+**Tried and rejected** (5,000 fights each, against the rotation with the Clearcasting change unless
+noted; P1 / P2 / P4)
+
+| Idea | Result |
+|---|---|
+| Bite with Rip and Roar over 3 s or 4 s (WoWSims' fork uses 2 s) | -0.1% to +0.04% |
+| Bite with over 7 s | -0.05% / -0.3% / -0.15% |
+| No Bite above 67 energy (WoWSims' rule) | -0.05% / -0.6% / -0.07% |
+| During Berserk, Bite only at 25 energy or less (WoWSims' rule; before the Clearcasting change) | -0.2% / -0.4% / -0.15% |
+| Shred only with energy left over after the coming refreshes (WoWSims' "excess energy") | -0.3% / -0.1% / -0.2% |
+| Rip once it has fallen off | -0.25% / -0.5% / -0.4% |
+| Rip under 1 s or 3 s | -0.1% to -0.3% |
+| Roar under 0.1 s, 1 s or 3 s | -0.2% to +0.1% |
+| No early Roar at 5 points; other windows for it | -0.2% to -0.4%; -0.2% to +0.1% |
+| Berserk only with Rip up and no Clearcasting (before the Clearcasting change) | -0.1% / +0.1% / 0 |
+| Faerie Fire below 80 or 95 energy; builders waiting 0 or 0.9 s for it | -0.25% to +0.1% |
+| Berserk 1 second before the pull (what WoWSims' rotation does) | -0.2% / +0.3% / +0.15% |
+| Berserk first in the fight, without waiting for Tiger's Fury | -0.7% / -0.2% / -0.2% |
+| Packs: the Mangle debuff on the target | +0.5% to +0.9% at 3 enemies, a loss from 5 |
+| Packs: Rip or Bite with spare points | -1% to 0 |
+
+**Glyphs** (not a rotation matter, but measured on the way): Omen of Clarity + Shred + **Savage
+Roar** beats Omen of Clarity + Shred + Rip by 0.7% (P1: 7,827 against 7,773) to 0.9% (P2: 10,149
+against 10,056); Berserk instead of either is behind (7,724 and 7,693 in P1).
+
+**Changes**
+
+- `APLs/Druid_Feral.lua`: `shred,if=buff.clearcasting.up&!option.not_behind` right after the
+  Savage Roar line; the Embersoul condition on the glyph's Faerie Fire; the new `aoe` list.
+- `Classes/Druid.lua`: `itemSets.embersoul` (one "piece" = the weapon is equipped), and Rip, Savage
+  Roar and Ferocious Bite predict the energy it gives back (Bite: after its extra 30 energy is
+  used). For the simulator, Primal Fury's second combo point on a crit.
+- `tests/sim.lua`: a build may list `glyphs` by name; the Feral build has the Omen and Rip glyphs
+  and Primal Fury. `lua tests/sim.lua feral_combat` now casts like WoWSims' copy of the rotation
+  (Shred 21.9 a minute against 21.4, Faerie Fire 9.6 / 9.5, Rake 5.6 / 5.6, Savage Roar 2.4 / 2.4;
+  on 3 enemies Rake 5.9 / 5.8, Savage Roar 2.9 / 2.5). Rip is cast more often there (3.6 against
+  2.1): Glyph of Shred's longer Rip isn't simulated.
+- `tools/wowsims-feral`: builds on the fork, `./run.sh pack`, options for the pack list, the
+  glyph, "not behind", the weapon (`-mainhand`) and each idea above.
+
+**Tests** (`tests/test_feral.lua`, 32): Clearcasting at 5 points (before Rip, before Bite, while
+pooling, after a Savage Roar that's running out; without the glyph; Mangle and the finisher when
+not behind); Embersoul's energy (Rip, Savage Roar at 2 points, Bite, the upgraded weapon) and its
+Faerie Fire rule in Berserk; the pack list (Rake as the builder, Rake on packs of up to 4 and not
+on a dying target, Savage Roar's last second, Swipe waiting for Faerie Fire). Breaking any of 22
+of these rules fails a test. `tests/test_dual.lua` expected Mangle as the pack list's builder and
+now expects Rake. Full run: 708 passed, 1 failed (the known `test_fury` rounding).
+
+**Not checked in game.** Embersoul's effect and item IDs come from the fork, not from the game
+client; if the weapon isn't recognised, `set_bonus.embersoul` stays 0 and the rotation is the one
+without it. Whitemane's tier pieces have their own item IDs (upgraded versions), so the addon
+doesn't predict Tier 7 to 10 bonuses (Rip's and Savage Roar's longer durations, Rip's lower cost);
+what's on the target and on you is read from the game, so only the icons after the first are off.
+
 ## Files changed
 
 | File | Change |
@@ -734,6 +851,9 @@ way.
 | `RotationHelper/Classes/Warrior.lua` | Protection abilities and auras, per-spec interrupt, stance, simulator data (section 14) |
 | `RotationHelper/Engine/Expressions.lua`, `Engine/Abilities.lua`, `Engine/Sim.lua`, `UI/Interrupt.lua` | `target.boss`; `freeWith` for rage; reactive abilities in the simulator; an interrupt per spec (section 14) |
 | `tools/wowsims-protwar/` | **New:** Protection Warrior threat comparison against Whitemane's WoWSims (section 14) |
+| `RotationHelper/APLs/Druid_Feral.lua`, `Classes/Druid.lua`, `tests/test_feral.lua` | Feral cat, second pass: Clearcasting at 5 points, Embersoul, the pack list (section 15) |
+| `tests/sim.lua` | A build's `glyphs`; the Feral build with glyphs and Primal Fury (section 15) |
+| `tools/wowsims-feral/` | Builds on Whitemane's fork too (`threat_upstream.go` keeps the bear patch upstream only); `run.sh pack` (section 15) |
 
 > The glyph, cat AoE, bear and dual display tests were lost with the original session and rewritten
 > on 2026-10-11. Each feature was broken on purpose once to check that a test fails.

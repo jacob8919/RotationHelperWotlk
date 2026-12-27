@@ -68,13 +68,13 @@ test("dual display: main display single target whatever the AoE mode, the second
     s:Tick(0.1)
     eq(s.ns.State.real.activeEnemies, 1, "main: one enemy")
     eq(Names(RH.recommendations, 2), "faerie_fire_feral, mangle_cat", "main: single target")
-    eq(Names(RH.aoeRecommendations, 3), "mangle_cat, savage_roar, swipe_cat", "second: the AoE list")
+    eq(Names(RH.aoeRecommendations, 3), "rake, savage_roar, swipe_cat", "second: the AoE list")
     eq(s.ns.Display.frame.aoeChip.lastText, "|cffffd100ST|r", "status chip shows ST")
 
     s:Slash("ACECONSOLE_RH", "dual")
     s:Tick(0.1)
     eq(RH.aoeRecommendations, nil, "off: no AoE pass")
-    eq(Names(RH.recommendations, 1), "mangle_cat", "off: the AoE mode applies again")
+    eq(Names(RH.recommendations, 1), "rake", "off: the AoE mode applies again")
     eq(s.ns.Display.frame.aoeChip.lastText, "|cffffd100AOE|r", "chip")
 end)
 

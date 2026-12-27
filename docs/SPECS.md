@@ -56,7 +56,7 @@ Legend: role · power · engine features needed · notes.
 
 ### Druid
 
-- [ ] **Feral, cat** (DPS) · E5, E7, E8 · implemented in 1.29.0 (free/scaled costs: Clearcasting, Berserk; per-spec GCD), waiting on an in-game check · Savage Roar, Rip, Rake, Mangle upkeep, Shred, Tiger's Fury, Berserk. The hardest melee rotation.
+- [ ] **Feral, cat** (DPS) · E5, E7, E8 · implemented in 1.29.0 (free/scaled costs: Clearcasting, Berserk; per-spec GCD), waiting on an in-game check · Savage Roar, Rip, Rake, Mangle upkeep, Shred, Tiger's Fury, Berserk. The hardest melee rotation. Tuned with WoWSims (2026-10-11) and again on Whitemane's fork in 1.49.0 (Clearcasting on Shred at 5 points too, Embersoul, Rake on packs).
 - [ ] **Balance** (DPS) · E1, E2, E7 · implemented in 1.26.0 (`last.X` for the last Eclipse, proc cooldowns in the simulator), waiting on an in-game check · Eclipse (Wrath/Starfire switching), Moonfire and Insect Swarm upkeep, Starfall. Tuned with WoWSims in 1.47.0 (Moonfire by glyph and set bonus, potion in Lunar Eclipse, Hurricane count as a setting).
 
 ### Hunter — mana (focus only arrives in Cataclysm)

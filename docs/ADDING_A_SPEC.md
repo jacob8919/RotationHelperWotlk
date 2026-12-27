@@ -157,7 +157,9 @@ that nothing important is under "Not in spellbook", and that the trace picks wha
   `resetCooldown = "ability"` resets a cooldown when the proc happens. For a reactive ability with
   no buff behind it (Revenge, after a block, dodge or parry), `{ usable = "ability", perMinute = ... }`
   lights it up at random until it's used.
-- Add a typical build for the spec to `BUILDS` in [tests/sim.lua](../tests/sim.lua).
+  `comboPoints = 1` instead of a duration gives a combo point (Primal Fury, Honor Among Thieves).
+- Add a typical build for the spec to `BUILDS` in [tests/sim.lua](../tests/sim.lua) (talents,
+  spells, and `glyphs` by name when the rotation checks one).
 - Compare versions side by side: `lua tests/sim.lua unholy default my_version.apl`. Look for
   higher time spent casting, less rune and runic power waste, diseases near 100%, and few wasted
   procs. The class data's `reviewDebuffs` lists the debuffs whose uptime is reported.

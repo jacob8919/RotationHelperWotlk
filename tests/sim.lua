@@ -91,11 +91,12 @@ local BUILDS = {
         talents = {
             { name = "Balance", talents = { { "Starlight Wrath", 2 } } },
             { name = "Feral Combat", talents = { { "Ferocity", 5 }, { "Shredding Attacks", 2 }, { "King of the Jungle", 3 },
-                { "Berserk", 1 }, { "Mangle", 1 }, { "Improved Mangle", 3 } } },
+                { "Berserk", 1 }, { "Mangle", 1 }, { "Improved Mangle", 3 }, { "Primal Fury", 2 } } },
             { name = "Restoration", talents = { { "Omen of Clarity", 1 } } },
         },
+        glyphs = { "Glyph of Omen of Clarity", "Glyph of Rip" },
         spells = { "Cat Form", "Mangle (Cat)", "Shred", "Rake", "Rip", "Savage Roar", "Ferocious Bite", "Tiger's Fury",
-            "Berserk", "Faerie Fire (Feral)", "Mark of the Wild" },
+            "Berserk", "Faerie Fire (Feral)", "Mark of the Wild", "Swipe (Cat)" },
     },
     assassination = {
         class = "ROGUE", power = { type = 3, current = 100, max = 100 },
@@ -342,6 +343,13 @@ if build.power then s.power = build.power end
 s.talentTabs = build.talents
 s:LoadAddon()
 s:Learn(unpack(build.spells))
+-- Glyphs by name (a build's `glyphs`), as the addon finds them.
+for socket, name in ipairs(build.glyphs or {}) do
+    local id = 999000 + socket
+    s.glyphs[socket] = id
+    s.spells[id] = { name, "i" }
+end
+if build.glyphs then s:FireEvent("PLAYER_TALENT_UPDATE") end
 local ns = s.ns
 local treeKey = build.spec or specKey
 if ns.Spec.key ~= treeKey then Usage("the build didn't come out as " .. treeKey) end

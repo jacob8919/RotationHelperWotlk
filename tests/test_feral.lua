@@ -192,7 +192,8 @@ test("simulator: Feral", function()
     for _, d in ipairs(summary.debuffs) do uptime[d.key] = d.uptime end
     truthy((casts.shred or 0) > 12, "Shred per minute " .. tostring(casts.shred))
     truthy((casts.rip or 0) > 2, "Rip per minute " .. tostring(casts.rip))
-    truthy((uptime.mangle or 0) > 90 and (uptime.rake or 0) > 80, "Mangle and Rake uptime")
+    -- (Rake waits a GCD when Clearcasting is up: Shred takes it first.)
+    truthy((uptime.mangle or 0) > 90 and (uptime.rake or 0) > 75, "Mangle and Rake uptime")
 end)
 
 ---------------------------------------------------------------------------
@@ -247,7 +248,7 @@ test("glyph: Clearcasting goes on Shred before Rake (Mangle when not behind)", f
     s = Fight({ setUp = true, combo = 2, energy = 50 })
     table.remove(s.auras.target, 3) -- Rake has fallen off
     s:AddAura("player", { name = "Clearcasting", spellId = 16870, duration = 15, expires = s.time + 15 })
-    eq(Queue(s, 1), "rake", "no glyph: the usual priority")
+    eq(Queue(s, 2), "shred, rake +1.0", "no glyph (a proc from a swing): Shred too, then Rake")
 end)
 
 ---------------------------------------------------------------------------
@@ -262,10 +263,10 @@ test("AoE: Swipe with Savage Roar up, no single-target debuffs", function()
     falsy(Queue(s, 1):find("swipe"), "one target: no Swipe")
 end)
 
-test("AoE: Savage Roar first, building its point with Mangle", function()
+test("AoE: Savage Roar first, building its point with Rake", function()
     local s, RH = Fight({ combo = 0 })
     RH.db.profile.toggles.aoeMode = "aoe"
-    eq(Queue(s, 3), "mangle_cat, savage_roar +1.0, swipe_cat +2.0", "no points")
+    eq(Queue(s, 3), "rake, savage_roar +1.0, swipe_cat +2.0", "no points")
     s = Fight({ combo = 1 })
     s.env.RotationHelper.db.profile.toggles.aoeMode = "aoe"
     eq(Queue(s, 1), "savage_roar", "one point is enough")
@@ -306,4 +307,154 @@ test("tuning: with the glyph, builders wait for Faerie Fire under half a second 
     s = Fight({ setUp = true, combo = 2, energy = 50 })
     s.cooldowns["Faerie Fire (Feral)"] = { s.time - 5.7, 6 }
     eq(Queue(s, 1), "shred", "no glyph: don't wait")
+end)
+
+---------------------------------------------------------------------------
+-- Tuned again with WoWSims, on Whitemane's fork (docs/WHITEMANE.md, section 15)
+---------------------------------------------------------------------------
+local function Clearcast(s)
+    s:AddAura("player", { name = "Clearcasting", spellId = 16870, duration = 15, expires = s.time + 15 })
+end
+
+-- Faerie Fire on cooldown, so the glyph's line stays out of the way.
+local function FaerieFireOnCooldown(s)
+    s.cooldowns["Faerie Fire (Feral)"] = { s.time - 1, 6 }
+end
+
+test("Clearcasting at 5 points: a free Shred first, then Rip", function()
+    local s = Fight({ setUp = true, glyph = true, combo = 5, energy = 50 })
+    FaerieFireOnCooldown(s)
+    s.auras.target[4].expires = s.time + 1 -- Rip running out
+    eq(Queue(s, 1), "rip", "no Clearcasting: Rip")
+    Clearcast(s)
+    eq(Queue(s, 2), "shred, rip +1.0", "Clearcasting: Shred (37 energy saved, Rip would save 30)")
+end)
+
+test("Clearcasting at 5 points: a free Shred before Ferocious Bite", function()
+    local s = Fight({ setUp = true, glyph = true, combo = 5, energy = 50 })
+    FaerieFireOnCooldown(s)
+    Clearcast(s)
+    eq(Queue(s, 2), "shred, ferocious_bite +1.0", "Bite pays its own energy")
+end)
+
+test("Clearcasting at 5 points is never left waiting while pooling for Rip", function()
+    -- Rip 4 seconds left: too short for Bite, not due yet. Without Clearcasting the display pools.
+    local s = Fight({ setUp = true, glyph = true, combo = 5, energy = 30 })
+    FaerieFireOnCooldown(s)
+    s.cooldowns["Tiger's Fury"] = { s.time, 30 }
+    s.auras.target[4].expires = s.time + 4
+    truthy(Queue(s, 1):find("^rip %+"), "pooling for Rip: " .. Queue(s, 1))
+    Clearcast(s)
+    eq(Queue(s, 1), "shred", "Clearcasting: Shred now")
+end)
+
+test("Clearcasting: Savage Roar running out still comes first", function()
+    local s = Fight({ setUp = true, glyph = true, combo = 5, energy = 50 })
+    FaerieFireOnCooldown(s)
+    s.auras.player[2].expires = s.time + 1
+    Clearcast(s)
+    eq(Queue(s, 2), "savage_roar, shred +1.0", "Roar, then the Shred it didn't use")
+end)
+
+test("not behind: Clearcasting at 5 points goes on the finisher, not on Mangle", function()
+    local s = Fight({ setUp = true, glyph = true, combo = 5, energy = 50 })
+    FaerieFireOnCooldown(s)
+    s.ns.APLOptions.Set("feral_combat", "not_behind", true)
+    Clearcast(s)
+    eq(Queue(s, 1), "ferocious_bite", "Bite")
+    s.auras.target[4].expires = s.time + 1
+    eq(Queue(s, 1), "rip", "Rip running out")
+end)
+
+-- Embersoul, Scythe of the Cat God (Whitemane's custom weapon).
+local EMBERSOUL, EMBERSOUL_UPGRADED, MAIN_HAND = 128858, 315010, 16
+local function Equip(s, itemID)
+    s.equipped[MAIN_HAND] = itemID
+    s:FireEvent("PLAYER_EQUIPMENT_CHANGED")
+end
+
+test("Embersoul: finishers give back 4 energy per combo point", function()
+    local function EnergyAfter(key, itemID, combo)
+        local s = Fight({ setUp = true, combo = combo or 5, energy = 50 })
+        if itemID then Equip(s, itemID) end
+        s.ns.State:Reset()
+        local v = s.ns.State:Virtual()
+        s.ns.Abilities.Apply(v, key, v.now)
+        return v.power
+    end
+    near(EnergyAfter("rip"), 20, "no Embersoul: 50 - 30")
+    near(EnergyAfter("rip", EMBERSOUL), 40, "Rip at 5 points: 20 back")
+    near(EnergyAfter("rip", EMBERSOUL_UPGRADED), 40, "the upgraded scythe too")
+    near(EnergyAfter("savage_roar", EMBERSOUL, 2), 33, "Savage Roar at 2 points: 50 - 25 + 8")
+    near(EnergyAfter("ferocious_bite", EMBERSOUL), 20, "Bite uses all 50, then 20 back")
+    near(EnergyAfter("shred", EMBERSOUL), 13, "not a finisher")
+    local s = Fight()
+    Equip(s, EMBERSOUL)
+    eq(s.ns.Items.setPieces.embersoul, 1, "set_bonus.embersoul")
+end)
+
+test("Embersoul: during Berserk, Faerie Fire only below 15 energy", function()
+    local function Berserking(energy, itemID)
+        local s = Fight({ setUp = true, glyph = true, combo = 2, energy = energy })
+        if itemID then Equip(s, itemID) end
+        s:AddAura("player", { name = "Berserk", spellId = 50334, duration = 15, expires = s.time + 12 })
+        return s
+    end
+    eq(Queue(Berserking(40, EMBERSOUL), 1), "shred", "40 energy: Shred, the GCD is worth more")
+    eq(Queue(Berserking(10, EMBERSOUL), 1), "faerie_fire_feral", "10 energy: nothing else to press")
+    eq(Queue(Berserking(40), 1), "faerie_fire_feral", "no Embersoul: Faerie Fire as usual")
+    local s = Fight({ setUp = true, glyph = true, combo = 2, energy = 40 })
+    Equip(s, EMBERSOUL)
+    eq(Queue(s, 1), "faerie_fire_feral", "Embersoul outside Berserk: as usual")
+end)
+
+-- A pack of `enemies` with Savage Roar up, Rake off and Faerie Fire on cooldown.
+local function Pack(enemies, opts)
+    opts = opts or {}
+    opts.setUp = true
+    local s, RH = Fight(opts)
+    RH.db.profile.toggles.aoeMode = "aoe"
+    s.ns.Targets.ActiveEnemies = function() return enemies end
+    table.remove(s.auras.target, 3) -- Rake
+    FaerieFireOnCooldown(s)
+    return s
+end
+
+test("pack: Rake stays on the target on packs of up to 4", function()
+    eq(Queue(Pack(3), 2), "rake, swipe_cat +1.0", "3 enemies")
+    eq(Queue(Pack(4), 1), "rake", "4 enemies")
+    eq(Queue(Pack(5), 1), "swipe_cat", "5 enemies: a Swipe is worth more")
+    local s = Pack(3)
+    s.ns.Targets.TimeToDie = function() return 6 end
+    eq(Queue(s, 1), "swipe_cat", "target about to die: no Rake")
+    s = Pack(3)
+    Clearcast(s)
+    eq(Queue(s, 2), "swipe_cat, rake +1.0", "Clearcasting: the free Swipe first")
+end)
+
+test("pack: Savage Roar in its last second, its point from Rake on any pack", function()
+    local s = Pack(6, { combo = 2 })
+    s.auras.player[2].expires = s.time + 1.6
+    eq(Queue(s, 2), "swipe_cat, savage_roar +1.0", "1.6 seconds left: a Swipe fits")
+    s.auras.player[2].expires = s.time + 0.6
+    eq(Queue(s, 1), "savage_roar", "under a second")
+    s = Pack(6)
+    s.auras.player[2].expires = s.time + 0.6
+    eq(Queue(s, 2), "rake, savage_roar +1.0", "no points on 6 enemies: Rake builds one")
+    s = Pack(6)
+    eq(Queue(s, 2), "swipe_cat, swipe_cat +1.0", "Roar long: no Rake on 6 enemies")
+end)
+
+test("pack: with the glyph, Swipe waits for Faerie Fire under a second away", function()
+    local s = Pack(6, { glyph = true, energy = 50 })
+    s.cooldowns["Faerie Fire (Feral)"] = { s.time - 5.4, 6 } -- 0.5s left after the tick
+    eq(Queue(s, 2), "faerie_fire_feral +0.5, swipe_cat +1.5", "Faerie Fire, then its free Swipe")
+    s.cooldowns["Faerie Fire (Feral)"] = { s.time - 4, 6 }
+    eq(Queue(s, 1), "swipe_cat", "2 seconds away: Swipe")
+    s = Pack(6, { glyph = true, energy = 90 })
+    s.cooldowns["Faerie Fire (Feral)"] = { s.time - 5.4, 6 }
+    eq(Queue(s, 1), "swipe_cat", "high energy: don't wait")
+    s = Pack(6, { energy = 50 })
+    s.cooldowns["Faerie Fire (Feral)"] = { s.time - 5.4, 6 }
+    eq(Queue(s, 1), "swipe_cat", "no glyph: don't wait")
 end)
