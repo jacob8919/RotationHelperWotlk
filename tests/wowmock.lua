@@ -410,6 +410,11 @@ function Mock.NewSession(opts)
         [48932] = { "Blessing of Might", "i" }, [48934] = { "Greater Blessing of Might", "i" },
         [47486] = { "Mortal Strike", "i" }, [47465] = { "Rend", "i" }, [7384] = { "Overpower", "i" },
         [46924] = { "Bladestorm", "i" }, [12328] = { "Sweeping Strikes", "i" }, [60503] = { "Taste for Blood", "i" },
+        [47488] = { "Shield Slam", "i" }, [57823] = { "Revenge", "i" }, [47498] = { "Devastate", "i" },
+        [47502] = { "Thunder Clap", "i" }, [47437] = { "Demoralizing Shout", "i" }, [12809] = { "Concussion Blow", "i" },
+        [46968] = { "Shockwave", "i" }, [2565] = { "Shield Block", "i" }, [12975] = { "Last Stand", "i" },
+        [12976] = { "Last Stand", "i" }, [871] = { "Shield Wall", "i" }, [57755] = { "Heroic Throw", "i" },
+        [71] = { "Defensive Stance", "i" }, [72] = { "Shield Bash", "i" }, [50227] = { "Sword and Board", "i" },
         [52437] = { "Sudden Death", "i" },
         -- Shaman
         [17364] = { "Stormstrike", "i" }, [60103] = { "Lava Lash", "i" }, [49231] = { "Earth Shock", "i" },

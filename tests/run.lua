@@ -17,6 +17,7 @@ local SUITES = {
     "test_blood",
     "test_retribution",
     "test_protection",
+    "test_prot_warrior",
     "test_fury",
     "test_arms",
     "test_elemental",

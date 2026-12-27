@@ -586,6 +586,122 @@ potion, the Hurricane setting, the review rule, or breaking ID ranges each fails
 - The Hurricane count isn't picked from the gear; the setting's text says which to use.
 - Other set bonuses (Tier 8's instant Starfire, Tier 10) change nothing in the priority.
 
+## 14. Protection Warrior (2026-12-26)
+
+**Asked for:** a Warrior tank rotation, taking Whitemane's Protection Warrior changes into account.
+
+**Whitemane's changes** (class post of 2026-08-22, "not final": Painkiller will be nerfed), and what
+each means for the buttons:
+
+| Change | For the rotation |
+|---|---|
+| **Concussion Blow** deals +600% damage to targets permanently immune to stuns | The hardest hit a tank has on a boss: first in the priority there. Worth 15 to 20% threat. |
+| **Blood and Thunder** (new, 2 points): Thunder Clap affects every target with Rend | Rend never needs a button. On packs Thunder Clap goes on cooldown anyway. |
+| **Shield Mastery**: block value +20/40% (was 15/30%); Shield Block still every 40 s | Shield Slam hits with your block value, and Shield Block doubles it: on cooldown it's 2 to 3% threat. |
+| **Shield Specialization**: 7 rage on a block, dodge or parry; **Focused Rage** removed | Costs are the base ones (Shield Slam 20, Devastate 15); rage is plentiful when a boss hits you, short when little does. Hence the Heroic Strike threshold. |
+| **Improved Defensive Stance** (Enrage on block, dodge, parry), **Critical Block** trained instead of talented, **Vitality**, **Damage Shield**, **Painkiller**, **Unbroken Rage** | Passive: nothing to press. |
+
+**How:** `tools/wowsims-protwar/`, like sections 12 and 13, on **Whitemane's fork of WoWSims**, which
+models all of the above (stock WoWSims doesn't know the talents). Threat per second, 5,000 fights of
+2 to 5 minutes, WoWSims' P1 to P4 tank gear and "Standard" talents (15/3/53), no Bloodlust, the
+warrior applying his own debuffs. WoWSims' own priority is the yardstick: Shield Slam, Revenge,
+Thunder Clap and Demoralizing Shout for their debuffs, Devastate, Heroic Strike from 30 rage. It
+has no Concussion Blow, Shockwave or Cleave. (Run as shipped, the fork's default also throws
+Shattering Throw, which leaves the tank in Battle Stance for the whole fight; both rotations here
+are kept in Defensive Stance.)
+
+**The rotation** (`APLs/Warrior_Protection.lua`):
+
+- **One enemy:** Concussion Blow on a boss → Shield Slam → Revenge → Thunder Clap and Demoralizing
+  Shout when their debuffs have under 3 seconds left → Shockwave → Devastate. Heroic Throw when
+  there's no rage for anything. Heroic Strike on the next swing from 40 rage.
+- **Two or more:** Cleave instead of Heroic Strike, and Thunder Clap → Shockwave → Revenge →
+  Concussion Blow (boss) → Shield Slam → Devastate.
+- **Not a boss:** Concussion Blow is a 5 second stun that hits like a Devastate, so it sits just
+  above Devastate.
+- **Off the GCD:** Shield Block on cooldown once the fight is on (and at the pull with a pull timer),
+  Last Stand below 30% health, Shield Wall below 20%, Bloodrage under 30 rage.
+- **Reminders:** Defensive Stance, and Commanding Shout (or Battle Shout, or none).
+- **Settings:** `hs_rage` (40), `cleave_rage` (40), `shield_block`, `demo_shout`, `shout`,
+  `last_stand_health` (30), `shield_wall_health` (20), `defensive_stance`.
+- The interrupt icon is Shield Bash (Pummel needs Berserker Stance).
+
+| Threat per second, one enemy | P1 | P2 | P3 | P4 |
+|---|---|---|---|---|
+| Raid boss: WoWSims' priority | 10204 | 10199 | 11010 | 12396 |
+| Raid boss: **the addon's** | **11724 (+14.9%)** | **11793 (+15.6%)** | **12987 (+18.0%)** | **14853 (+19.8%)** |
+| Dungeon (rage is short): WoWSims' priority | 9201 | 9236 | 10132 | 11551 |
+| Dungeon: **the addon's** | **10832 (+17.7%)** | **10949 (+18.6%)** | **12232 (+20.7%)** | **14137 (+22.4%)** |
+
+(+/- 5 to 9. Nearly all of the gain is Concussion Blow: the addon's priority without it scores
+10103 in P1 and 12441 in P4 on the raid boss, within 1% of WoWSims'.)
+
+| Packs (dungeon damage): total threat / the lowest enemy's | 2 enemies | 3 | 5 |
+|---|---|---|---|
+| P1: the one-enemy priority | 14153 / 2651 | 15717 / 1021 | 18221 / 1001 |
+| P1: **the pack priority** | **14930 / 4682** | **17703 / 1908** | **22979 / 1866** |
+| P4: the one-enemy priority | 18227 / 3477 | 20195 / 1472 | 23973 / 1452 |
+| P4: **the pack priority** | **19685 / 6176** | **23273 / 2694** | **30345 / 2638** |
+
+(3,000 fights each.) The lowest enemy is the one that runs off to a healer, and it gets almost
+twice the threat. (Cleave
+and Revenge hit two enemies, so from three on the others live on Thunder Clap, Shockwave and
+Damage Shield. Every enemy in the sim is a boss, so the totals include Concussion Blow's bonus.)
+
+**What each rule is worth** (threat, P1 / P4 gear, raid boss unless said):
+- Concussion Blow first on a boss: +16% / +19%. Just above Devastate instead: 1.6% / 1.8% less.
+- Shield Block on cooldown, against never: +2.4% / +1.9% (+2.3% / +2.3% in a dungeon).
+- Heroic Strike from 30, 40, 50 rage: 11748 / 11724 / 11681 on a raid boss, 10697 / 10859 / 10869
+  in a dungeon (P1). 40 loses 0.2% where rage is endless and gains 1.1 to 1.5% where it isn't.
+- Cleave from 2 enemies, against Heroic Strike (P1): +3.8% total, +45% on the second enemy. Cleave
+  from 20 / 30 / 40 / 50 rage on 2 enemies: 14472 / 14787 / 14934 / 14966.
+- Thunder Clap on cooldown on packs (P1): +1.8% total and +14% on the lowest enemy at 2, +5% and
+  +53% at 3.
+- Demoralizing Shout kept up costs 2.6% / 2.9% (a GCD every 30 seconds): it's there for the damage
+  you take, and a setting.
+
+**Tried and left out** (threat, P1 / P4):
+- Rend by hand on one enemy: −1.4% / −1.3%.
+- Thunder Clap on one enemy to keep Blood and Thunder's Rend up: −0.1% / +0.1%.
+- Thunder Clap on cooldown on one enemy: −2.5% / −2.0%.
+- Shockwave on one enemy is a wash (−0.3% in P1, +0.8% in P4: it scales with attack power). It stays
+  in, below the debuffs.
+- Heroic Throw above Devastate: −0.3% / +0.1%. It's only the no-rage filler.
+- Revenge before Shield Slam: −0.4% / −0.3%.
+- Shield Block only when Shield Slam is ready: +0.2% (not worth a rule).
+- Bloodrage on cooldown, against never: nothing on a raid boss (±0.1%), +0.8% / +0.3% in a
+  dungeon. Kept, under 30 rage.
+
+**New in the engine:**
+- `target.boss`: the target is a boss (skull level, or a known boss name: `Engine/Bosses.lua` has
+  the raid and dungeon bosses, and General > Extra bosses takes more). `Engine/Expressions.lua`.
+- `freeWith` also covers rage, mana and energy, not only runes: Shield Slam costs nothing with
+  Sword and Board, and the prediction uses the proc up (`Engine/Abilities.lua`).
+- The class data's `interrupt` may be a table with one ability per spec (`UI/Interrupt.lua`).
+- Simulator: `simProcs` entries with `usable = "ability"` light up a reactive ability at random
+  (`Engine/Sim.lua`), so `lua tests/sim.lua protection_warrior` uses Revenge. Its casts per minute
+  match WoWSims' (Shield Slam 11.5 against 11.5, Revenge 9.5 / 9.4, Devastate 10.0 / 10.1).
+
+**Class data** (`Classes/Warrior.lua`): Shield Slam, Revenge, Devastate, Thunder Clap (Rend with
+Blood and Thunder 2/2), Demoralizing Shout, Concussion Blow, Shockwave, Shield Block (Shield
+Mastery), Last Stand, Shield Wall, Heroic Throw, Defensive Stance, Shield Bash; Sword and Board;
+Thunder Clap's and Demoralizing Shout's debuffs from anyone (a bear's Demoralizing Roar counts);
+the pre-pull checklist wants Defensive Stance; the fight review reports both debuffs.
+
+**Tests** (`tests/test_prot_warrior.lua`, 21): the order on a boss, on trash and on packs;
+`target.boss`; the debuffs (timing, other players', the setting, dying targets); Heroic Strike and
+Cleave thresholds; Sword and Board's free Shield Slam; Revenge and Shield Block need Defensive
+Stance; the stance reminder; Shield Block not before the fight; Last Stand and Shield Wall; shouts;
+Bloodrage; Heroic Throw; cooldowns and glyphs; the Shield Bash interrupt; a simulated fight.
+Breaking any of 22 rules (Concussion Blow's place, the debuff timing, the pack threshold, each
+setting, Blood and Thunder's rank, the free Shield Slam, ...) fails a test.
+
+**Not checked in game.** In particular: that Concussion Blow's bonus applies to dungeon bosses as it
+does to raid bosses, and that Blood and Thunder applies Rend without one already on the target (the
+post says "affect every target with Rend"; the fork applies it). Neither changes the priority much:
+on a target without the bonus Concussion Blow only moves down, and Rend isn't cast by hand either
+way.
+
 ## Files changed
 
 | File | Change |
@@ -614,6 +730,10 @@ potion, the Hurricane setting, the review rule, or breaking ID ranges each fails
 | `RotationHelper/APLs/Druid_Balance.lua`, `Classes/Druid.lua`, `tests/test_balance.lua` | Balance tuning (section 13) |
 | `RotationHelper/Engine/Items.lua`, `Engine/Expressions.lua`, `Core.lua` | `set_bonus.NAME` (item sets); `reviewDebuffs` entries may be functions (section 13) |
 | `tools/wowsims-balance/` | **New:** Balance Druid rotation comparison against WoWSims (section 13) |
+| `RotationHelper/APLs/Warrior_Protection.lua`, `tests/test_prot_warrior.lua` | **New:** Protection Warrior (section 14) |
+| `RotationHelper/Classes/Warrior.lua` | Protection abilities and auras, per-spec interrupt, stance, simulator data (section 14) |
+| `RotationHelper/Engine/Expressions.lua`, `Engine/Abilities.lua`, `Engine/Sim.lua`, `UI/Interrupt.lua` | `target.boss`; `freeWith` for rage; reactive abilities in the simulator; an interrupt per spec (section 14) |
+| `tools/wowsims-protwar/` | **New:** Protection Warrior threat comparison against Whitemane's WoWSims (section 14) |
 
 > The glyph, cat AoE, bear and dual display tests were lost with the original session and rewritten
 > on 2026-10-11. Each feature was broken on purpose once to check that a test fails.

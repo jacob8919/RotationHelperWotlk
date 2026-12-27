@@ -1,7 +1,7 @@
 ## Interface: 30300
 ## Title: RotationHelper
 ## Notes: Hekili-style rotation helper for WotLK 3.3.5a
-## Version: 1.47.0
+## Version: 1.48.0
 ## SavedVariables: RotationHelperDB
 ## OptionalDeps: Ace3
 
@@ -73,6 +73,7 @@ APLs\Warlock_Demonology.lua
 APLs\Warlock_Destruction.lua
 APLs\Warrior_Arms.lua
 APLs\Warrior_Fury.lua
+APLs\Warrior_Protection.lua
 
 Engine\Recommender.lua
 Engine\Sim.lua

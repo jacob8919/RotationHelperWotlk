@@ -34,6 +34,7 @@ end
 -- The entry to show, or nil. `s` is the real state.
 function Interrupt:GetEntry(s, now)
     local key = RH.classData.interrupt
+    if type(key) == "table" then key = key[ns.Spec.key or ""] end -- one per spec (Warrior)
     local ability = key and RH.classData.abilities[key]
     if not (ability and ns.Spec.known[key]) then return nil end
     if ability.requiresForm and s.form ~= ability.requiresForm then return nil end -- Pummel: Berserker Stance

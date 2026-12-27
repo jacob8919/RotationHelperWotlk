@@ -138,6 +138,10 @@ test("the Rotation tab shows the edited spec's settings", function()
     args.settingsReset.func()
     eq(hs.get(), 50, "reset")
     s.ns.Options.editSpec = "protection"
+    falsy(args.settingsHeader.hidden(), "Protection has its own")
+    falsy(args.setting_protection_hs_rage.hidden(), "Protection's shown")
+    truthy(hs.hidden(), "Fury's hidden")
+    s.ns.Options.editSpec = "none"
     truthy(args.settingsHeader.hidden(), "no settings for a spec without them")
 end)
 

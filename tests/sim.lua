@@ -1,6 +1,6 @@
 -- Offline rotation simulator: compares rotations side by side.
 --
---   lua tests/sim.lua <blood|frost|unholy|retribution|protection|arms|fury|enhancement|shadow|fire|arcane|affliction|destruction|elemental|balance|combat|assassination|feral_combat|marksmanship|survival|beast_mastery|subtlety|frost_mage|demonology> [options] [rotation files...]
+--   lua tests/sim.lua <blood|frost|unholy|retribution|protection|arms|fury|enhancement|shadow|fire|arcane|affliction|destruction|elemental|balance|combat|assassination|feral_combat|marksmanship|survival|beast_mastery|subtlety|frost_mage|demonology|protection_warrior> [options] [rotation files...]
 --
 -- Without files it simulates the spec's default rotation. With files, each
 -- file is simulated (add "default" to include the default for comparison).
@@ -233,6 +233,19 @@ local BUILDS = {
         spells = { "Bloodthirst", "Whirlwind", "Slam", "Execute", "Heroic Strike", "Cleave", "Battle Shout",
             "Bloodrage", "Berserker Rage", "Death Wish", "Recklessness", "Pummel", "Hamstring" },
     },
+    protection_warrior = {
+        class = "WARRIOR", spec = "protection", power = { type = 1, current = 20, max = 100 },
+        talents = {
+            { name = "Arms", talents = { { "Improved Heroic Strike", 3 } } },
+            { name = "Fury", talents = {} },
+            { name = "Protection", talents = { { "Improved Thunder Clap", 3 }, { "Shield Mastery", 2 },
+                { "Concussion Blow", 1 }, { "Devastate", 1 }, { "Blood and Thunder", 2 }, { "Sword and Board", 3 },
+                { "Shockwave", 1 } } },
+        },
+        spells = { "Shield Slam", "Revenge", "Devastate", "Thunder Clap", "Demoralizing Shout", "Concussion Blow",
+            "Shockwave", "Shield Block", "Last Stand", "Shield Wall", "Heroic Throw", "Defensive Stance", "Shield Bash",
+            "Heroic Strike", "Cleave", "Commanding Shout", "Battle Shout", "Bloodrage", "Hamstring" },
+    },
     retribution = {
         class = "PALADIN", power = { type = 0, current = 25000, max = 25000 },
         talents = {
@@ -299,7 +312,7 @@ local BUILDS = {
 
 local function Usage(message)
     if message then print(message) end
-    print("usage: lua tests/sim.lua <blood|frost|unholy|retribution|protection|arms|fury|enhancement|shadow|fire|arcane|affliction|destruction|elemental|balance|combat|assassination|feral_combat|marksmanship|survival|beast_mastery|subtlety|frost_mage|demonology> [--seconds N] [--runs N] [--enemies N] [--seed N] "
+    print("usage: lua tests/sim.lua <blood|frost|unholy|retribution|protection|arms|fury|enhancement|shadow|fire|arcane|affliction|destruction|elemental|balance|combat|assassination|feral_combat|marksmanship|survival|beast_mastery|subtlety|frost_mage|demonology|protection_warrior> [--seconds N] [--runs N] [--enemies N] [--seed N] "
         .. "[--no-cooldowns] [default] [rotation files...]")
     os.exit(1)
 end

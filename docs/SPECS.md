@@ -41,6 +41,7 @@ Legend: role · power · engine features needed · notes.
 
 - [ ] **Fury** (DPS) · E3, E4 · implemented in 1.17.0 (rage income learned in combat, `nextSwing` abilities, stances), waiting on an in-game check · Bloodthirst, Whirlwind, Slam with Bloodsurge, Heroic Strike rage dumping.
 - [ ] **Arms** (DPS) · E3, E4 · implemented in 1.18.0 (stance requirements, `usableWith` for Taste for Blood, per-spec review debuffs), waiting on an in-game check · Mortal Strike, Overpower, Execute and Sudden Death, Rend upkeep.
+- [ ] **Protection** (tank) · E3, E4 · implemented in 1.48.0 for Whitemane's reworked tree (`target.boss`, Sword and Board through `freeWith`, an interrupt per spec), waiting on an in-game check · Concussion Blow first on bosses (seven times the damage there on Whitemane), Shield Slam, Revenge, Thunder Clap and Demoralizing Shout kept up, Shockwave, Devastate; Cleave and Thunder Clap on cooldown from 2 enemies; Shield Block on cooldown, Last Stand and Shield Wall by `health.pct`.
 
 ### Shaman — mana
 
@@ -99,9 +100,9 @@ spec off here once it has been played with and adjusted.
 
 The list covers DPS specs only, to start.
 
-- **Tanks**: Protection Paladin has its own rotation (1.45.0), Blood Death Knight switches to a tank
-  list in Frost Presence, and the Feral rotation to the bear lists in Bear Form. Protection Warrior
-  may come later.
+- **Tanks**: Protection Paladin (1.45.0) and Protection Warrior (1.48.0) have their own rotations,
+  Blood Death Knight switches to a tank list in Frost Presence, and the Feral rotation to the bear
+  lists in Bear Form.
 - **Healers** (Holy Paladin, Restoration Shaman, Restoration Druid, Discipline and Holy Priest)
   are out of scope. Healing depends on the raid's health, not on a priority of your own
   resources, so a "press this next" helper doesn't fit. Hekili doesn't support healers either.

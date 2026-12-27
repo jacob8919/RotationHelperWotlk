@@ -83,12 +83,14 @@ local function AuraUp(state, key)
     return rec ~= nil and rec.expires > state.now
 end
 
--- With a state, class-wide cost changes apply: a buff that makes the next
--- ability free (classData.freeCostAura, Clearcasting) and one that scales
--- costs (classData.costBuff = { aura, factor }, Berserk: half).
+-- With a state, cost changes apply: the ability's own proc that makes it
+-- free (`freeWith`, Sword and Board: Shield Slam), a buff that makes the
+-- next ability free (classData.freeCostAura, Clearcasting) and one that
+-- scales costs (classData.costBuff = { aura, factor }, Berserk: half).
 function Abilities.PowerCost(ability, state)
     local cost = BaseCost(ability, state)
     if not state or cost <= 0 then return cost end
+    if AuraUp(state, ability.freeWith) then return 0 end
     local classData = RH.classData
     if AuraUp(state, classData.freeCostAura) then return 0 end
     local costBuff = classData.costBuff
@@ -449,14 +451,16 @@ function Abilities.Apply(s, key, t)
         s.totemExpires[ability.totem] = t + ability.totemDuration
     end
 
+    -- The ability's own proc pays for it (runes: Freezing Fog; rage: Sword
+    -- and Board) and is used up.
     local free = ability.freeWith and BuffUpAt(s, ability.freeWith, t)
     if ability.runes and not free then SpendRunes(s, ability) end
+    local cost = free and 0 or Abilities.PowerCost(ability, s)
     if free then Effects.RemoveBuff(s, ability.freeWith) end
 
-    local cost = Abilities.PowerCost(ability, s)
     -- Clearcasting is used up by an ability that would have cost something.
     local freeAura = RH.classData.freeCostAura
-    if freeAura and cost == 0 and BaseCost(ability, s) > 0 and AuraUp(s, freeAura) then
+    if freeAura and not free and cost == 0 and BaseCost(ability, s) > 0 and AuraUp(s, freeAura) then
         Effects.RemoveBuff(s, freeAura)
     end
     s.power = max(0, min(s.powerMax, PowerAt(s, t) - cost + Abilities.PowerGain(ability)))

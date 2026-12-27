@@ -119,6 +119,12 @@ end
 -- A proc lands. Stacking procs (maxStacks, e.g. Maelstrom Weapon) add a
 -- stack; one landing at the maximum is lost.
 local function GainProc(s, proc, m)
+    -- Not a buff: a reactive ability becomes usable (Revenge, after a block,
+    -- dodge or parry) until it's used.
+    if proc.usable then
+        s.usable[proc.usable] = true
+        return
+    end
     local stats = m.procs[proc.aura]
     -- An internal cooldown (Eclipse: 30 seconds) stops it proccing again soon.
     if proc.icd then
@@ -174,7 +180,7 @@ function Sim.Run(apl, opts)
     local procs = classData.simProcs or {}
     local nextProc, rates = {}, {}
     for i, proc in ipairs(procs) do
-        m.procs[proc.aura] = { gained = 0, used = 0, overwritten = 0 }
+        if proc.aura then m.procs[proc.aura] = { gained = 0, used = 0, overwritten = 0 } end
         if proc.perMinute then
             rates[i] = proc.perMinute(Spec) / 60
             nextProc[i] = Exponential(random, rates[i])
@@ -300,7 +306,7 @@ function Sim.Summarize(apl, opts, runs)
     -- procs the build has (e.g. no Hot Streak for an Arcane mage).
     local listed = {}
     for _, proc in ipairs(RH.classData.simProcs or {}) do
-        local p = total.procs[proc.aura]
+        local p = proc.aura and total.procs[proc.aura]
         if p and p.gained > 0 and not listed[proc.aura] then
             listed[proc.aura] = true
             -- Procs no ability uses up (Eclipse) can't be wasted: only how often.

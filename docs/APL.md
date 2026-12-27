@@ -150,6 +150,7 @@ Death Knight auras: buffs `killing_machine`, `freezing_fog` (Rime), `unbreakable
 | `health.pct` | your own health percent (for defensives like Rune Tap) |
 | `target.type.NAME` | 1 if the target is that creature type, e.g. `target.type.undead`, `target.type.demon` |
 | `target.time_to_die` | estimated seconds until the target dies (3600 if unknown, e.g. training dummies) |
+| `target.boss` | 1 if the target is a boss: skull level, or a known boss name (dungeon bosses; more under General). Bosses can't be stunned, which is what Concussion Blow wants on Whitemane. |
 | `talent.NAME.enabled` / `.rank` | talent by name, e.g. `talent.blood_of_the_north.rank` |
 | `glyph.NAME.enabled` | glyph by name without "Glyph of", e.g. `glyph.disease.enabled` |
 | `set_bonus.NAME` | pieces of an item set equipped (sets are in the class data's `itemSets`), e.g. `set_bonus.tier9_balance>=2` |
@@ -182,6 +183,7 @@ them too. Unknown names are compile errors listing the known ones. The settings 
 | Feral, Subtlety | `not_behind`: Mangle instead of Shred / Hemorrhage instead of Backstab and Ambush |
 | Blood | `rune_tap_health`, `vampiric_blood_health` (tanking) |
 | Protection Paladin | `divine_protection_health` (0 never), `sacred_shield`, `avenging_wrath`, `consecration_mana`, `righteous_fury` |
+| Protection Warrior | `hs_rage`, `cleave_rage`, `shield_block` (on cooldown), `demo_shout`, `shout`: `commanding`, `battle`, `none`; `last_stand_health`, `shield_wall_health` (0 never), `defensive_stance` (the reminder) |
 | Shadow Priest | `shadowfiend` (on cooldown; off: only below 50% mana) |
 | Balance | `moonfire`: `auto` (with the Glyph of Starfire or 2 pieces of Tier 9), `always`, `never`; `hurricane_enemies` |
 | Unholy | `gargoyle_wait`: how long a ready Gargoyle waits for a burst window |
@@ -211,6 +213,11 @@ Warrior: `bloodthirst`, `whirlwind`, `slam` (use it with `buff.bloodsurge.up`), 
 `heroic_strike`, `cleave`, `battle_shout`, `commanding_shout`, `bloodrage`, `berserker_rage`,
 `death_wish`, `recklessness`, `pummel`, `victory_rush`, `mortal_strike`, `rend` (`dot.rend`),
 `overpower` (after a dodge or with `buff.taste_for_blood`), `bladestorm`, `sweeping_strikes`.
+Protection: `shield_slam` (free with `buff.sword_and_board`), `revenge` (after a block, dodge or
+parry), `devastate`, `thunder_clap` (`debuff.thunder_clap`), `demoralizing_shout`
+(`debuff.demoralizing_shout`; a bear's Demoralizing Roar counts), `concussion_blow`, `shockwave`,
+`heroic_throw`, `shield_block`, `last_stand`, `shield_wall` (all three off the GCD),
+`defensive_stance`, `shield_bash`.
 Abilities that need a stance (Overpower: Battle; Whirlwind, Pummel, Recklessness: Berserker) are
 skipped in the wrong one. Heroic Strike and Cleave are on the next
 swing: they're off the GCD and not suggested again while one is queued.

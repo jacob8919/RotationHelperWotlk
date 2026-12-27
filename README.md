@@ -4,8 +4,8 @@ A Hekili-style rotation helper for **World of Warcraft 3.3.5a** (WotLK), made on
 It shows the ability to press next and predicts the few after it, from a priority list you can
 tune, read and edit in game.
 
-- **All 23 DPS specs**, plus tanking as a Blood Death Knight, Protection Paladin or Feral bear, each
-  with a default rotation.
+- **All 23 DPS specs**, plus tanking as a Blood Death Knight, Protection Paladin, Protection Warrior
+  or Feral bear, each with a default rotation.
 - **Looks ahead**: runes, runic power, energy and rage regeneration, cast times with haste,
   cooldowns, procs, DoTs, totems, Auto Shot timing, and channels that can be cut short.
 - **Tunable without code**: rotation settings (Heroic Strike rage, which curse, Envenom points,
@@ -21,7 +21,7 @@ tune, read and edit in game.
 |---|---|---|
 | Death Knight | Frost, Unholy, Blood | Blood tanks in Frost Presence (Rune Strike, Rune Tap, Vampiric Blood). Pestilence spreads diseases in AoE. |
 | Paladin | Retribution, Protection | Retribution: first come, first served priority. Protection (tank): the 969 rotation, Holy Shield and Divine Plea kept up, Divine Protection at low health. Which Judgement to use is a setting. |
-| Warrior | Fury, Arms | Heroic Strike / Cleave on the next swing with spare rage; the rage countdown learns your income during the fight. |
+| Warrior | Fury, Arms, Protection | Heroic Strike / Cleave on the next swing with spare rage; the rage countdown learns your income during the fight. Protection (tank), for Whitemane's reworked tree: Concussion Blow first on bosses, Shield Slam, Revenge, debuffs kept up, Thunder Clap on cooldown on packs, Shield Block on cooldown, Last Stand and Shield Wall at low health. Threat tuned with Whitemane's WoWSims. |
 | Shaman | Enhancement, Elemental | Maelstrom Weapon, shocks, totems; the checklist wants weapon imbues. |
 | Priest | Shadow | DoTs kept up (Vampiric Touch recast so it lands as the old one ends); Mind Flay is cut after a tick for Mind Blast or a DoT refresh; Mind Sear from 3 enemies; Shadowfiend on cooldown. Tuned with WoWSims. |
 | Mage | Fire, Arcane, Frost | Hot Streak, Arcane Blast stacks and mana, Fingers of Frost and Brain Freeze. |

@@ -159,6 +159,9 @@ local SIMPLE = {
     ["health.pct"] = function(s) return s.healthPct or 100 end, -- yours
     -- 3600 when unknown or the target isn't losing health.
     ["target.time_to_die"] = function(s) return s.target.timeToDie end,
+    -- The target is a boss (skull level, "worldboss" or a known boss name,
+    -- Engine/Bosses.lua): immune to stuns, for one (Concussion Blow).
+    ["target.boss"] = function(s) return B(ns.State.IsBossFight(s.target)) end,
     ["toggle.cooldowns"] = function(s) return B(s.cooldownsEnabled) end,
     -- The CD toggle alone (no boss check): for short cooldowns used on trash too.
     ["toggle.short_cooldowns"] = function(s) return B(s.shortCooldownsEnabled ~= false) end,
@@ -320,7 +323,7 @@ local function TargetGetter(parts)
         local wanted = parts[3]
         return function(s) return B(s.target.creatureType == wanted) end
     end
-    return nil, "unknown target name (use target.health.pct, target.time_to_die or target.type.NAME)"
+    return nil, "unknown target name (use target.health.pct, target.time_to_die, target.boss or target.type.NAME)"
 end
 
 local PREFIXES = {
