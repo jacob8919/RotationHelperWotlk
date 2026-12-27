@@ -819,6 +819,40 @@ without it. Whitemane's tier pieces have their own item IDs (upgraded versions),
 doesn't predict Tier 7 to 10 bonuses (Rip's and Savage Roar's longer durations, Rip's lower cost);
 what's on the target and on you is read from the game, so only the icons after the first are off.
 
+## 16. Keybinds on bar addon buttons (2026-12-27)
+
+**Reported in game:** on a Shadow Priest with Dominos, Shadow Word: Death is on a button bound to G,
+and the icon shows no key.
+
+**Cause:** G is a click binding, `CLICK BonusActionButton7:LeftButton` (Dominos reuses Blizzard's
+bonus bar buttons for its bar 2, and binds keys to its buttons that way). `UI/Keybinds.lua` looked
+for click bindings by walking the binding list (`GetNumBindings` / `GetBinding`), but in the client
+that list only has the commands of the Key Bindings window; a click binding is only found by asking
+`GetBindingKey` for that button. So no key bound straight to a Dominos or Bartender button was ever
+shown; keys on Blizzard's own commands (`ACTIONBUTTON3`, `MULTIACTIONBAR3BUTTON7`, ...) were. The
+tests passed because the mock listed click bindings in `GetBinding`, which the game doesn't.
+
+**Fix**
+
+- `UI/Keybinds.lua`: the action buttons with a click binding are found by going over every frame
+  (`EnumerateFrames`): a named button with an action slot, or a spell or macro attribute, and a key
+  on `CLICK <name>:LeftButton`. That covers any bar addon without a list of button names. It's
+  done once, and again when bindings change (`UPDATE_BINDINGS`, `PLAYER_ENTERING_WORLD`), not on
+  every bar change, and never during a fight (it waits for the end). The dead branch for click
+  commands in the binding list is gone.
+- `/rh keys` lists the click-bound buttons it found: key, spell, and "(hidden)" for a bar that isn't
+  shown.
+- `tests/wowmock.lua`: `GetBinding` no longer lists click bindings; `EnumerateFrames` and
+  `IsObjectType`. With that alone, 4 of the old keybind tests failed like the game did.
+
+**Tests** (`tests/test_keybinds.lua`, 21): a Dominos bar 2 button and one of Dominos' own; the
+binding list without click bindings; only action buttons count (not a unit frame bound to a key,
+not a hidden bar); a key bound later is found, and bar changes don't search the frames again; no
+search during a fight. Breaking any of 10 of these fails a test. Full run: 714 passed, 1 failed (the
+known `test_fury` rounding).
+
+**Not checked in game.** If a key still doesn't show, `/rh keys` says which buttons were found.
+
 ## Files changed
 
 | File | Change |
@@ -852,6 +886,7 @@ what's on the target and on you is read from the game, so only the icons after t
 | `RotationHelper/Engine/Expressions.lua`, `Engine/Abilities.lua`, `Engine/Sim.lua`, `UI/Interrupt.lua` | `target.boss`; `freeWith` for rage; reactive abilities in the simulator; an interrupt per spec (section 14) |
 | `tools/wowsims-protwar/` | **New:** Protection Warrior threat comparison against Whitemane's WoWSims (section 14) |
 | `RotationHelper/APLs/Druid_Feral.lua`, `Classes/Druid.lua`, `tests/test_feral.lua` | Feral cat, second pass: Clearcasting at 5 points, Embersoul, the pack list (section 15) |
+| `RotationHelper/UI/Keybinds.lua`, `tests/test_keybinds.lua`, `tests/wowmock.lua` | Keys bound straight to a bar addon's buttons (section 16) |
 | `tests/sim.lua` | A build's `glyphs`; the Feral build with glyphs and Primal Fury (section 15) |
 | `tools/wowsims-feral/` | Builds on Whitemane's fork too (`threat_upstream.go` keeps the bear patch upstream only); `run.sh pack` (section 15) |
 

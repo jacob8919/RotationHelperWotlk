@@ -209,3 +209,125 @@ test("ElvUI: the button's own key text when the binding can't be found", functio
     T.truthy(s:ChatContains("Bar 6 button 6: Horn of Winter, bound through SOMECUSTOMCOMMAND6: AE"), "the button")
     T.truthy(s:ChatContains("Bar 6 button 7: Obliterate, bound through ELVUIBAR6BUTTON7: no key"), "no key")
 end)
+
+---------------------------------------------------------------------------
+-- Click bindings (Dominos, Bartender4): not in the binding list, so the
+-- buttons themselves are found and asked.
+---------------------------------------------------------------------------
+-- A Dominos button: a Blizzard action button it reuses (BonusActionButton7
+-- is button 7 of its bar 2) or one of its own, with its slot in button.action.
+local function DominosButton(s, name, slot)
+    local b = s.env.CreateFrame("CheckButton", name, nil, "ActionBarButtonTemplate")
+    b:SetAttribute("type", "action")
+    b:SetAttribute("action", slot)
+    b.action = slot
+    return b
+end
+
+test("Dominos: a key bound to a button of bar 2 (CLICK BonusActionButton7)", function()
+    local s = newAddon()
+    DominosButton(s, "BonusActionButton7", 19)
+    DominosButton(s, "DominosActionButton1", 73)
+    s:PlaceSpell(19, 48158) -- Shadow Word: Death
+    s:PlaceSpell(73, 48127) -- Mind Blast
+    s.bindings["CLICK BonusActionButton7:LeftButton"] = "G"
+    s.bindings["CLICK DominosActionButton1:LeftButton"] = "SHIFT-T"
+    s:FireEvent("UPDATE_BINDINGS")
+    eq(keybinds(s):Get("Shadow Word: Death"), "G", "bar 2, button 7")
+    eq(keybinds(s):Get("Mind Blast"), "ST", "one of Dominos' own buttons")
+end)
+
+test("the binding list has no click bindings (as in the game)", function()
+    local s = newAddon()
+    s.bindings["CLICK BonusActionButton7:LeftButton"] = "G"
+    s.bindings.ACTIONBUTTON3 = "3"
+    eq(s.env.GetNumBindings(), 1, "only the command")
+    eq((s.env.GetBinding(1)), "ACTIONBUTTON3", "the command")
+    eq(s.env.GetBindingKey("CLICK BonusActionButton7:LeftButton"), "G", "asked by name, it's there")
+end)
+
+test("click bindings: only action buttons, and only with a key", function()
+    local s = newAddon()
+    -- A unit frame bound to a key: it targets, it doesn't cast.
+    local unit = s.env.CreateFrame("Button", "SomeUnitFrame")
+    unit:SetAttribute("type", "target")
+    s.bindings["CLICK SomeUnitFrame:LeftButton"] = "F1"
+    -- A plain frame can't be clicked at all.
+    local frame = s.env.CreateFrame("Frame", "SomeFrame")
+    frame.action = 19
+    s.bindings["CLICK SomeFrame:LeftButton"] = "F2"
+    DominosButton(s, "BonusActionButton7", 19) -- no key
+    s:PlaceSpell(19, 48158)
+    -- A bar that's hidden: its key doesn't count.
+    DominosButton(s, "BonusActionButton1", 13):Hide()
+    s:PlaceSpell(13, 48127)
+    s.bindings["CLICK BonusActionButton1:LeftButton"] = "F"
+    s:FireEvent("UPDATE_BINDINGS")
+    eq(keybinds(s):Get("Shadow Word: Death"), nil, "no key for it")
+    eq(keybinds(s):Get("Mind Blast"), nil, "hidden button")
+    s:Slash("ACECONSOLE_RH", "keys")
+    T.truthy(s:ChatContains("BonusActionButton1: F, Mind Blast %(hidden%)"), "/rh keys says why")
+    falsy(s:ChatContains("SomeUnitFrame"), "the unit frame isn't taken for an action button")
+end)
+
+test("click bindings: a key bound later is found; the frames aren't searched on every bar change", function()
+    local s = newAddon()
+    DominosButton(s, "BonusActionButton7", 19)
+    s:PlaceSpell(19, 48158)
+    local K = keybinds(s)
+    eq(K:Get("Shadow Word: Death"), nil, "not bound yet")
+    s.bindings["CLICK BonusActionButton7:LeftButton"] = "G"
+    s:FireEvent("UPDATE_BINDINGS")
+    eq(K:Get("Shadow Word: Death"), "G", "after binding it")
+
+    -- A search asks every frame its name: count the times this one is asked.
+    local searches = 0
+    local probe = s.env.CreateFrame("Frame", "SearchProbe")
+    probe.GetName = function()
+        searches = searches + 1
+        return "SearchProbe"
+    end
+    s:PlaceSpell(19, 48127) -- another spell dragged onto the button
+    eq(K:Get("Mind Blast"), "G", "the button's new spell")
+    eq(K:Get("Shadow Word: Death"), nil, "the old one is gone")
+    s:FireEvent("ACTIONBAR_PAGE_CHANGED")
+    K:Get("Mind Blast")
+    eq(searches, 0, "bar changes reuse the buttons found")
+    s:FireEvent("UPDATE_BINDINGS")
+    K:Get("Mind Blast")
+    eq(searches, 1, "a binding change searches once")
+end)
+
+test("click bindings: no search for buttons during a fight, it waits for the end", function()
+    local s = newAddon()
+    DominosButton(s, "BonusActionButton7", 19)
+    DominosButton(s, "BonusActionButton1", 13)
+    s:PlaceSpell(19, 48158)
+    s:PlaceSpell(13, 48127)
+    s.bindings["CLICK BonusActionButton7:LeftButton"] = "G"
+    s:FireEvent("UPDATE_BINDINGS")
+    local K = keybinds(s)
+    eq(K:Get("Shadow Word: Death"), "G", "found before the fight")
+    s.inCombat = true
+    s.bindings["CLICK BonusActionButton1:LeftButton"] = "F"
+    s:FireEvent("UPDATE_BINDINGS")
+    eq(K:Get("Shadow Word: Death"), "G", "known buttons keep their key")
+    eq(K:Get("Mind Blast"), nil, "a newly bound button waits")
+    s.inCombat = false
+    s:FireEvent("PLAYER_REGEN_ENABLED")
+    eq(K:Get("Mind Blast"), "F", "found after the fight")
+end)
+
+test("/rh keys lists the click-bound buttons", function()
+    local s = newAddon()
+    DominosButton(s, "BonusActionButton7", 19)
+    DominosButton(s, "BonusActionButton2", 14) -- bound, nothing on it
+    s:PlaceSpell(19, 48158)
+    s.bindings["CLICK BonusActionButton7:LeftButton"] = "G"
+    s.bindings["CLICK BonusActionButton2:LeftButton"] = "SHIFT-2"
+    s:Slash("ACECONSOLE_RH", "keys")
+    T.truthy(s:ChatContains("Shadow Word: Death: G"), "the key")
+    T.truthy(s:ChatContains("Buttons with a click binding %(bar addons%):"), "section")
+    T.truthy(s:ChatContains("BonusActionButton7: G, Shadow Word: Death"), "the button")
+    T.truthy(s:ChatContains("BonusActionButton2: S2, no spell"), "an empty button")
+end)

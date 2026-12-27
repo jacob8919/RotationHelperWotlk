@@ -3,12 +3,14 @@ local RH = ns.RH
 
 -- Maps spell names to the key that casts them.
 --
--- Walks every key binding instead of knowing each bar addon:
---   - "CLICK <button>:LeftButton" bindings (Bartender4, Dominos, DragonUI's
---     extra bars, ElvUI, ...): the button's action slot, or its spell/macro
---     attribute, says what it casts.
---   - Blizzard bar commands (ACTIONBUTTON3, MULTIACTIONBAR1BUTTON2, ...):
---     mapped to the Blizzard button and its current action.
+-- Without knowing each bar addon:
+--   - Blizzard bar commands (ACTIONBUTTON3, MULTIACTIONBAR1BUTTON2, ...), from
+--     the binding list: mapped to the Blizzard button and its current action.
+--   - Click bindings ("CLICK <button>:LeftButton": Dominos, Bartender4, extra
+--     bars, ...). The binding list doesn't have those (it only holds the Key
+--     Bindings window's commands), so every frame is checked once for an
+--     action button with such a binding, and again when bindings change. The
+--     button's action slot, or its spell/macro attribute, says what it casts.
 --   - ElvUI: its keys are override bindings, which the binding list doesn't
 --     show. The key stays on a command (ACTIONBUTTON1, ELVUIBAR2BUTTON1,
 --     MULTIACTIONBAR3BUTTON1, ...) whose Blizzard button ElvUI hides, so its
@@ -22,6 +24,7 @@ ns.Keybinds = Keybinds
 local GetActionInfo, GetSpellInfo = GetActionInfo, GetSpellInfo
 local GetSpellName, GetMacroSpell = GetSpellName, GetMacroSpell
 local GetNumBindings, GetBinding, GetBindingKey = GetNumBindings, GetBinding, GetBindingKey
+local EnumerateFrames, InCombatLockdown = EnumerateFrames, InCombatLockdown
 local wipe, tonumber, type = wipe, tonumber, type
 
 -- Blizzard binding command prefix -> button name prefix and first action slot.
@@ -164,15 +167,56 @@ local function AddElvUI(report)
     end
 end
 
--- The spell a binding command casts, or nil (also for a hidden button).
-local function CommandSpellName(command)
-    local buttonName = command:match("^CLICK (.+):[%w]+$")
-    if buttonName then
-        local button = _G[buttonName]
-        if not button or (button.IsVisible and not button:IsVisible()) then return nil end
-        return ButtonSpellName(button)
-    end
+-- Action buttons with a click binding, and the binding command of each.
+-- Found by going over every frame: that's thousands of them, so it's done
+-- once, then again only when bindings change (out of combat).
+local clickButtons, clickCommands = {}, {}
+local scanDue = true
 
+local function IsActionButton(frame)
+    if type(frame.action) == "number" or frame._state_type then return true end
+    local buttonType = Attribute(frame, "type")
+    return buttonType == "action" or buttonType == "spell" or buttonType == "macro"
+        or Attribute(frame, "action") ~= nil
+end
+
+local function ScanClickButtons()
+    wipe(clickButtons)
+    wipe(clickCommands)
+    scanDue = false
+    if not EnumerateFrames then return end
+    local frame = EnumerateFrames()
+    while frame do
+        local name = frame.GetName and frame:GetName()
+        if name and frame.IsObjectType and frame:IsObjectType("Button") and IsActionButton(frame) then
+            local command = "CLICK " .. name .. ":LeftButton"
+            if GetBindingKey(command) then
+                clickButtons[#clickButtons + 1] = frame
+                clickCommands[#clickCommands + 1] = command
+            end
+        end
+        frame = EnumerateFrames(frame)
+    end
+end
+
+-- The spells of the click-bound buttons. `report` (a table, for /rh keys)
+-- collects a line per button.
+local function AddClickButtons(report)
+    if scanDue and not (InCombatLockdown and InCombatLockdown()) then ScanClickButtons() end
+    for i, button in ipairs(clickButtons) do
+        local visible = not (button.IsVisible and not button:IsVisible())
+        local key = GetBindingKey(clickCommands[i])
+        local name = key and ButtonSpellName(button)
+        if name and visible and not keyBySpell[name] then keyBySpell[name] = Keybinds.FormatKey(key) end
+        if report and key then
+            report[#report + 1] = ("  %s: %s, %s%s"):format(button:GetName(), Keybinds.FormatKey(key),
+                name or "no spell", visible and "" or " (hidden)")
+        end
+    end
+end
+
+-- The spell a Blizzard bar command casts, or nil (also for a hidden button).
+local function CommandSpellName(command)
     local prefix, index = command:match("^(ACTIONBUTTON)(%d+)$")
     if not prefix then prefix, index = command:match("^(MULTIACTIONBAR%dBUTTON)(%d+)$") end
     local bar = prefix and BLIZZARD_BARS[prefix]
@@ -197,6 +241,7 @@ function Keybinds:Rebuild()
             end
         end
     end
+    AddClickButtons(self.clickReport)
     AddElvUI(self.report)
     dirty = false
 end
@@ -212,27 +257,44 @@ function Keybinds:MarkDirty()
     RH:Invalidate()
 end
 
+-- Bindings changed (or the bars were just made): look for click-bound buttons again.
+function Keybinds:MarkBindingsChanged()
+    scanDue = true
+    self:MarkDirty()
+end
+
+-- The search waits for the end of a fight; do it then.
+function Keybinds:OnLeaveCombat()
+    if scanDue then self:MarkDirty() end
+end
+
 function Keybinds:OnEnable()
     self:RegisterEvent("ACTIONBAR_SLOT_CHANGED", "MarkDirty")
-    self:RegisterEvent("UPDATE_BINDINGS", "MarkDirty")
+    self:RegisterEvent("UPDATE_BINDINGS", "MarkBindingsChanged")
     self:RegisterEvent("ACTIONBAR_PAGE_CHANGED", "MarkDirty")
     self:RegisterEvent("UPDATE_BONUS_ACTIONBAR", "MarkDirty")
     self:RegisterEvent("UPDATE_MACROS", "MarkDirty")
-    self:RegisterEvent("PLAYER_ENTERING_WORLD", "MarkDirty")
+    self:RegisterEvent("PLAYER_ENTERING_WORLD", "MarkBindingsChanged")
+    self:RegisterEvent("PLAYER_REGEN_ENABLED", "OnLeaveCombat")
 end
 
 -- /rh keys: every spell with a key, sorted, and which bar addon was seen.
 function RH:PrintKeybinds()
-    Keybinds.report = {}
+    Keybinds.report, Keybinds.clickReport = {}, {}
+    scanDue = true -- look again, whatever was found before
     Keybinds:Rebuild()
-    local report = Keybinds.report
-    Keybinds.report = nil
+    local report, clickReport = Keybinds.report, Keybinds.clickReport
+    Keybinds.report, Keybinds.clickReport = nil, nil
     local names = {}
     for name in pairs(keyBySpell) do names[#names + 1] = name end
     table.sort(names)
     self:Print(("Keybinds found for %d spells:"):format(#names))
     for _, name in ipairs(names) do print("  " .. name .. ": " .. keyBySpell[name]) end
     if #names == 0 then print("  none: is the spell on a bar with a key bound to it?") end
+    if #clickReport > 0 then
+        print("Buttons with a click binding (bar addons):")
+        for _, line in ipairs(clickReport) do print(line) end
+    end
     if #report > 0 then
         print("ElvUI buttons with a spell:")
         for _, line in ipairs(report) do print(line) end

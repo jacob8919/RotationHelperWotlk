@@ -261,6 +261,10 @@ local function NewFrameFactory(session)
     function FrameMethods:SetClampedToScreen() end
     function FrameMethods:SetFrameStrata(strata) self.strata = strata end
     function FrameMethods:SetParent(p) self.parent = p end
+    -- A CheckButton is a Button, and everything is a Frame.
+    function FrameMethods:IsObjectType(kind)
+        return kind == self.frameType or kind == "Frame" or (kind == "Button" and self.frameType == "CheckButton")
+    end
 
     return function(frameType, name, parent, template)
         local f = setmetatable({
@@ -517,12 +521,23 @@ function Mock.NewSession(opts)
         if a then return a[1], a[2], a[3], a[4] end
     end
     env.GetBindingKey = function(command) return session.bindings[command] end
-    -- Bindings in a stable (sorted) order.
+    -- The binding list, in a stable (sorted) order. As in the client it only has the Key
+    -- Bindings window's commands: a click binding ("CLICK Button:LeftButton", what bar addons
+    -- set) isn't in it, and is only found by asking GetBindingKey for that button.
     local function SortedCommands()
         local commands = {}
-        for command in pairs(session.bindings) do commands[#commands + 1] = command end
+        for command in pairs(session.bindings) do
+            if not command:find("^CLICK ") then commands[#commands + 1] = command end
+        end
         table.sort(commands)
         return commands
+    end
+    -- Every frame, in creation order: EnumerateFrames() is the first, EnumerateFrames(f) the next.
+    env.EnumerateFrames = function(current)
+        if not current then return session.frames[1] end
+        for i, frame in ipairs(session.frames) do
+            if frame == current then return session.frames[i + 1] end
+        end
     end
     env.GetNumBindings = function() return #SortedCommands() end
     env.GetBinding = function(i)
