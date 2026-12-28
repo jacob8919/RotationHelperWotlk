@@ -81,6 +81,7 @@ actions.aoe+=/heroic_throw
 ## Cooldowns
 actions.cooldowns=trinket1
 actions.cooldowns+=/trinket2
+actions.cooldowns+=/gloves
 ]], {
     { key = "hs_rage", name = "Heroic Strike at rage", type = "range", default = 40, min = 20, max = 100, step = 5,
       desc = "Queue Heroic Strike (one enemy) from this much rage. 30 is a touch better on a raid boss, where rage never runs out (+0.2% threat); 40-50 everywhere else (+1 to 1.5%)." },

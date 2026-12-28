@@ -93,6 +93,9 @@ test("cooldown strip: major cooldowns and trinkets with the time left", function
     s.items[50000] = { "Some Trinket", "Interface\\Icons\\Trinket", "Some Use",
         tooltip = { "Some Trinket", "Use: Increases attack power by 1024 for 20 sec. (2 Min Cooldown)" } }
     s.equipped[13] = 50000
+    s.items[51000] = { "Gloves of Speed", "i",
+        tooltip = { "Gloves of Speed", "Use: Increases your haste rating by 340 for 12 sec. (1 Min Cooldown)" } }
+    s.equipped[10] = 51000
     s:FireEvent("PLAYER_EQUIPMENT_CHANGED")
     s.cooldowns["Unbreakable Armor"] = { s.time - 10, 60 }
     s.cooldowns["Empower Rune Weapon"] = { s.time - 10, 300 }
@@ -102,8 +105,8 @@ test("cooldown strip: major cooldowns and trinkets with the time left", function
     for _, b in ipairs(strip.icons) do
         if b:IsShown() then keys[#keys + 1] = b.key end
     end
-    eq(table.concat(keys, " "), "unbreakable_armor empower_rune_weapon deathchill trinket1",
-        "known cooldowns in class order, then trinkets (no Gargoyle: not learned)")
+    eq(table.concat(keys, " "), "unbreakable_armor empower_rune_weapon deathchill trinket1 gloves",
+        "known cooldowns in class order, then trinkets and gloves (no Gargoyle: not learned)")
     local ua, erw, dc = strip.icons[1], strip.icons[2], strip.icons[3]
     eq(ua.text:GetText(), "50", "seconds")
     truthy(ua.icon.desaturated, "grey while on cooldown")

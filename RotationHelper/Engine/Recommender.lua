@@ -39,6 +39,7 @@ local alternativeEntry = {}
 local function SetAbility(entry, ability)
     entry.spellId = ability.id
     entry.itemID = ability.itemID
+    entry.itemSlot = ability.itemID and ability.itemSlot or nil
     entry.itemName = ability.itemID and ability.name or nil
     entry.icon = ability.icon
 end

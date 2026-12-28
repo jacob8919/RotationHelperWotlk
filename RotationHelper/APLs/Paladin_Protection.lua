@@ -86,6 +86,7 @@ actions+=/hammer_of_the_righteous
 actions.cooldowns=avenging_wrath,if=option.avenging_wrath
 actions.cooldowns+=/trinket1
 actions.cooldowns+=/trinket2
+actions.cooldowns+=/gloves
 ]], {
     { key = "divine_protection_health", name = "Divine Protection below health %", type = "range", default = 35,
       min = 0, max = 100, step = 5, desc = "Suggest Divine Protection when your health is below this (0 never suggests it)." },

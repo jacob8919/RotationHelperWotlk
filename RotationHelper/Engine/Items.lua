@@ -2,13 +2,15 @@ local ADDON_NAME, ns = ...
 local RH = ns.RH
 
 -- Item abilities (Classes/Shared.lua): trinkets with a use effect in their
--- slot, and the best potion in your bags. Updates their name, icon and
+-- slot, gloves with an engineering tinker that helps damage (Hyperspeed
+-- Accelerators), and the best potion in your bags. Updates their name, icon and
 -- item ID, and whether they're available (Spec.known), when your gear or
 -- bags change.
 local Items = RH:NewModule("Items", "AceEvent-3.0")
 ns.Items = Items
 
 local GetInventoryItemID, GetInventoryItemTexture = GetInventoryItemID, GetInventoryItemTexture
+local GetInventoryItemLink = GetInventoryItemLink
 local GetItemSpell, GetItemInfo, GetItemCount, GetItemIcon = GetItemSpell, GetItemInfo, GetItemCount, GetItemIcon
 
 function Items.IsItemAbility(ability)
@@ -55,8 +57,23 @@ function Items.UseText(slot)
     return nil
 end
 
--- Whether a trinket with this kind of use effect should be suggested.
-local function WantTrinket(kind)
+-- Engineering tinkers with a use effect worth a place in a rotation, by the
+-- enchant ID in the item's link: known whatever the tooltip says.
+local TINKERS = {
+    [3604] = "offensive", -- Hyperspeed Accelerators
+}
+
+-- The enchant ID of the item in an inventory slot, or nil.
+function Items.EnchantID(slot)
+    local link = GetInventoryItemLink and GetInventoryItemLink("player", slot)
+    local enchant = link and tonumber(link:match("item:%d+:(%d+)"))
+    return enchant and enchant > 0 and enchant or nil
+end
+
+-- Whether an item with this kind of use effect should be suggested.
+local function Wanted(ability, kind)
+    -- Gloves: only a tinker that helps damage (not Reticulated Armor Webbing).
+    if ability.enchantUse then return RH.db.profile.items.gloves and kind == "offensive" end
     local mode = RH.db.profile.items.trinkets
     if mode == "all" then return true end
     if mode == "none" then return false end
@@ -105,13 +122,24 @@ function Items:Update()
     for key, ability in pairs(classData.abilities) do
         if ability.itemSlot then
             local itemID = GetInventoryItemID("player", ability.itemSlot)
-            local useSpell = itemID and GetItemSpell(itemID)
-            ability.itemID = useSpell and itemID or nil
-            ability.name = useSpell and (GetItemInfo(itemID)) or nil
-            ability.icon = useSpell and GetInventoryItemTexture("player", ability.itemSlot) or nil
-            ability.useText = useSpell and Items.UseText(ability.itemSlot) or nil
-            ability.useKind = Items.Classify(ability.useText)
-            known[key] = useSpell ~= nil and WantTrinket(ability.useKind)
+            local usable, useText, tinker
+            if ability.enchantUse then
+                -- A tinker's use effect isn't the item's (GetItemSpell
+                -- doesn't know it): it's known by its enchant ID, or by
+                -- the "Use:" line it adds to the tooltip.
+                useText = itemID and Items.UseText(ability.itemSlot) or nil
+                tinker = itemID and TINKERS[Items.EnchantID(ability.itemSlot) or 0]
+                usable = useText ~= nil or tinker ~= nil
+            else
+                usable = itemID ~= nil and GetItemSpell(itemID) ~= nil
+                useText = usable and Items.UseText(ability.itemSlot) or nil
+            end
+            ability.itemID = usable and itemID or nil
+            ability.name = usable and (GetItemInfo(itemID)) or nil
+            ability.icon = usable and GetInventoryItemTexture("player", ability.itemSlot) or nil
+            ability.useText = useText
+            ability.useKind = tinker or Items.Classify(useText)
+            known[key] = usable and Wanted(ability, ability.useKind) or false
         elseif ability.potionItems then
             local found
             for _, id in ipairs(ability.potionItems) do

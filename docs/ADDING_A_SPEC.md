@@ -73,7 +73,7 @@ Ability fields (all optional except `id`):
 | `reactive` | `true` if it's only usable when the game says so (`IsUsableSpell`), like Rune Strike after a dodge or parry; using it makes it unusable in the prediction |
 | `apply(state, spec, fx)` | other effects, for the prediction; see below |
 
-Trinkets (`trinket1`, `trinket2`), `potion` and the DPS racials (`blood_fury`, `berserking`,
+Trinkets (`trinket1`, `trinket2`), engineering gloves (`gloves`), `potion` and the DPS racials (`blood_fury`, `berserking`,
 `arcane_torrent`) come from [Classes/Shared.lua](../RotationHelper/Classes/Shared.lua) and are
 added to every class, so don't repeat them. Put them in the spec's cooldowns list; lines for
 things the player doesn't have are skipped.

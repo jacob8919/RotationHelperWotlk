@@ -51,6 +51,7 @@ actions.cooldowns+=/blood_fury,if=buff.unbreakable_armor.up|cooldown.unbreakable
 actions.cooldowns+=/berserking,if=buff.unbreakable_armor.up|cooldown.unbreakable_armor.remains>20|!talent.unbreakable_armor.enabled
 actions.cooldowns+=/trinket1
 actions.cooldowns+=/trinket2
+actions.cooldowns+=/gloves
 actions.cooldowns+=/potion,if=buff.bloodlust.up|target.time_to_die<30
 actions.cooldowns+=/arcane_torrent,if=runic_power.deficit>=20
 

@@ -49,6 +49,7 @@ actions.cooldowns+=/blood_fury,if=cooldown.summon_gargoyle.remains>45|!talent.su
 actions.cooldowns+=/berserking,if=cooldown.summon_gargoyle.remains>45|!talent.summon_gargoyle.enabled
 actions.cooldowns+=/trinket1
 actions.cooldowns+=/trinket2
+actions.cooldowns+=/gloves
 actions.cooldowns+=/potion,if=buff.bloodlust.up|cooldown.summon_gargoyle.remains>150|target.time_to_die<30
 actions.cooldowns+=/arcane_torrent,if=runic_power.deficit>=20
 

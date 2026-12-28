@@ -853,6 +853,37 @@ known `test_fury` rounding).
 
 **Not checked in game.** If a key still doesn't show, `/rh keys` says which buttons were found.
 
+## 17. Engineering gloves (2026-12-27)
+
+**Asked:** whether the addon suggests engineering gloves. It didn't: only trinkets and potions were
+item abilities. The Hyperspeed Acceleration buff already counted as a burst window, nothing more.
+
+**Added**
+
+- `Classes/Shared.lua`: `gloves` (slot 10, 1 minute, off the global cooldown), for every class.
+- `Engine/Items.lua`: a tinker's use effect belongs to the enchant, not the item, so the item has no
+  use spell. Hyperspeed Accelerators are known by their enchant ID in the gloves' link (3604, as in
+  WoWSims); any other use effect on the gloves by the "Use:" line of the tooltip, classified like
+  a trinket's. Only a damage effect is suggested, so Reticulated Armor Webbing isn't, and
+  Hand-Mounted Pyro Rocket isn't either (its text names none of the stats looked for). The trinket
+  setting doesn't apply to gloves; they have their own.
+- Options, General > Trinkets and gloves: "Suggest engineering gloves" (on by default); the list
+  below it says how the gloves were read.
+- Every rotation with trinket lines got `gloves` after `trinket2`, with the same condition (26
+  lines in 25 rotations). `use_item,slot=10` is the same thing.
+- Display: an equipped item's cooldown is read from its slot (`GetInventoryItemCooldown`), since a
+  tinker's may not be found by item ID. The cooldown strip shows the gloves after the trinkets.
+- Keybinds: a macro that uses an item (`/use 10`, `/use 13`) gives that item its key when the
+  macro has no spell (`GetMacroItem`); a macro's spell still comes first.
+
+**Tests:** `tests/test_phase_e.lua` (gloves with and without a tinker, in the rotation, cooldown
+from the slot, the enchant ID, the setting, armor tinker, every rotation has the line), `test_phase_f.lua` (strip),
+`test_keybinds.lua` (item on a bar, item in a macro). Breaking any of 18 of these fails a test.
+Full run: 721 passed, 1 failed (the known `test_fury` rounding).
+
+**Not checked in game.** If the gloves aren't suggested, Options > General lists how they were
+read.
+
 ## Files changed
 
 | File | Change |
@@ -887,6 +918,7 @@ known `test_fury` rounding).
 | `tools/wowsims-protwar/` | **New:** Protection Warrior threat comparison against Whitemane's WoWSims (section 14) |
 | `RotationHelper/APLs/Druid_Feral.lua`, `Classes/Druid.lua`, `tests/test_feral.lua` | Feral cat, second pass: Clearcasting at 5 points, Embersoul, the pack list (section 15) |
 | `RotationHelper/UI/Keybinds.lua`, `tests/test_keybinds.lua`, `tests/wowmock.lua` | Keys bound straight to a bar addon's buttons (section 16) |
+| `RotationHelper/Classes/Shared.lua`, `Engine/Items.lua`, `APLs/*.lua`, `UI/Options.lua` | Engineering gloves (section 17) |
 | `tests/sim.lua` | A build's `glyphs`; the Feral build with glyphs and Primal Fury (section 15) |
 | `tools/wowsims-feral/` | Builds on Whitemane's fork too (`threat_upstream.go` keeps the bear patch upstream only); `run.sh pack` (section 15) |
 

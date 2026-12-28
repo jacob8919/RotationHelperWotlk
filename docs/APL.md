@@ -63,7 +63,7 @@ tick. So a DoT refresh or Mind Blast doesn't wait for the whole channel.
 | `variable,name=X,op=OP,value=EXPR` | OP is `set`, `add`, `sub`, `mul`, `div`, `min`, `max` or `reset` (no value). |
 | `variable,name=X,op=setif,condition=C,value=A,value_else=B` | X = C ? A : B. |
 | `wait,sec=EXPR` | Nothing below this line may be recommended for EXPR seconds. Useful for pooling. |
-| `use_item,slot=13` / `slot=14` | The same as `trinket1` / `trinket2`. Other slots are an error. |
+| `use_item,slot=13` / `slot=14` / `slot=10` | The same as `trinket1` / `trinket2` / `gloves`. Other slots are an error. |
 | `auto_attack`, `snapshot_stats`, `flask`, `food`, `augmentation`, `use_items` | Accepted and ignored, so SimC exports load. |
 
 ## Expressions
@@ -273,7 +273,8 @@ Hunter: `steady_shot` (waits for an Auto Shot it would delay, when that's cheape
 your costs).
 
 Every class: `trinket1` / `trinket2` (the trinket in slot 13 / 14, only if its use effect helps
-damage, unless changed under General > Trinkets),
+damage, unless changed under General > Trinkets and gloves),
+`gloves` (the gloves' engineering tinker, if it helps damage: Hyperspeed Accelerators),
 `potion` (Potion of Speed, or Indestructible Potion, from your bags; once per combat),
 `blood_fury`, `berserking`, `arcane_torrent` (only if your race has it). Lines for things you
 don't have are skipped.

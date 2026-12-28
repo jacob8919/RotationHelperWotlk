@@ -120,8 +120,11 @@ Random procs are never assumed; the icons update as soon as one happens.
   shows whatever the toggle says. A boss is a
   skull-level target, anything while boss frames are up, or a name on the built-in list (ICC, ToC,
   Naxxramas, Ulduar, the WotLK dungeons); add more under General > Extra bosses.
-- **Trinkets**: only use effects that help damage are suggested; General > Trinkets shows how
-  yours were read and can change that.
+- **Trinkets**: only use effects that help damage are suggested; General > Trinkets and gloves
+  shows how yours were read and can change that.
+- **Engineering gloves**: Hyperspeed Accelerators are suggested with your other cooldowns (General
+  > Suggest engineering gloves turns that off). Put the gloves on an action bar, or in a macro
+  with `/use 10`, for the key to show on the icon.
 - **Latency** (General): the next ability is shown slightly early, by your lag tolerance, so you
   can queue it.
 - **AoE**: with 3 or more enemies the AoE priority takes over. Enemies are counted from the

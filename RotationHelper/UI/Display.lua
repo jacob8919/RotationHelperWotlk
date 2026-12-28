@@ -668,7 +668,10 @@ end
 -- action bars show it: start, duration, or nil.
 local function RealCooldown(entry, info)
     local start, duration, enabled
-    if entry.itemID then
+    if entry.itemSlot then
+        -- An equipped item: its slot's cooldown (a tinker's isn't found by item ID).
+        start, duration, enabled = GetInventoryItemCooldown("player", entry.itemSlot)
+    elseif entry.itemID then
         if not GetItemCooldown then return nil end
         start, duration, enabled = GetItemCooldown(entry.itemID)
     elseif info.name then

@@ -37,6 +37,7 @@ actions.cooldowns=force_of_nature
 actions.cooldowns+=/berserking
 actions.cooldowns+=/trinket1
 actions.cooldowns+=/trinket2
+actions.cooldowns+=/gloves
 # A Potion of Speed is worth the most in a Lunar Eclipse: every cast in it is a Starfire.
 actions.cooldowns+=/potion,if=buff.bloodlust.up|buff.lunar_eclipse.remains>8|target.time_to_die<30
 ]], {

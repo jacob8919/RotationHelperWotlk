@@ -246,6 +246,137 @@ test("use_item,slot=13/14 and potion in rotations", function()
     eq(list[3].kind, "ability", "potion is an ability now")
     apl = Compiler.CompileAPL("actions=use_item,slot=2", { resolve = resolve })
     truthy(apl.errors[1] and apl.errors[1].message:find("slot=13"), "other slots")
+    apl = Compiler.CompileAPL("actions=use_item,slot=10", { resolve = resolve,
+        isAction = function(name) return s.env.RotationHelper.classData.abilities[name] ~= nil end })
+    eq(#apl.errors, 0, "slot 10: no errors")
+    eq(apl.lists.default[1].name, "gloves", "slot 10 is the gloves")
+end)
+
+---------------------------------------------------------------------------
+-- Engineering gloves (Hyperspeed Accelerators): the use effect is the
+-- enchant's, so the item has no use spell; only its tooltip says so.
+---------------------------------------------------------------------------
+local HYPERSPEED = { "Gloves of Speed", "Interface\\Icons\\Gloves",
+    tooltip = { "Gloves of Speed", "Hands", "Equip: Increases spell power by 100.",
+        "Use: Increases your haste rating by 340 for 12 sec. (1 Min Cooldown)" } }
+local WEBBING = { "Gloves of Armor", "i",
+    tooltip = { "Gloves of Armor", "Use: Increases armor by 885 for 14 sec. (1 Min Cooldown)" } }
+local PLAIN_GLOVES = { "Plain Gloves", "i", tooltip = { "Plain Gloves", "Equip: Increases spell power by 100." } }
+
+local function WearGloves(s, item)
+    s.items[51000] = item
+    s.equipped[10] = 51000
+    s:FireEvent("PLAYER_EQUIPMENT_CHANGED")
+end
+
+test("gloves: Hyperspeed Accelerators are an ability, plain gloves aren't", function()
+    local s, RH = newAddon()
+    local gloves, known = RH.classData.abilities.gloves, s.ns.Spec.known
+    falsy(known.gloves, "no gloves on")
+    WearGloves(s, PLAIN_GLOVES)
+    falsy(known.gloves, "no tinker")
+    eq(gloves.name, nil, "no name")
+    WearGloves(s, HYPERSPEED)
+    truthy(known.gloves, "the tinker's use effect")
+    eq(gloves.name, "Gloves of Speed", "the gloves' name")
+    eq(gloves.icon, "Interface\\Icons\\Gloves", "the gloves' icon")
+    eq(gloves.itemID, 51000, "item")
+    eq(gloves.useKind, "offensive", "haste")
+    s.equipped[10] = nil
+    s:FireEvent("PLAYER_EQUIPMENT_CHANGED")
+    falsy(known.gloves, "taken off")
+end)
+
+test("gloves: suggested with the cooldowns, their cooldown read from the slot", function()
+    local s, RH = Fight()
+    WearGloves(s, HYPERSPEED)
+    eq(Recommend(s), "gloves", "off cooldown")
+    s.itemCooldowns[51000] = { s.time - 20, 60 }
+    near(s.ns.State:Reset().cooldowns.gloves.readyAt, s.time + 40, "the slot's cooldown")
+    falsy(Recommend(s) == "gloves", "on cooldown")
+    s.itemCooldowns[51000] = nil
+    RH.db.profile.toggles.cooldowns = false
+    falsy(Recommend(s) == "gloves", "cooldowns off")
+end)
+
+test("gloves: Hyperspeed Accelerators are known by their enchant, whatever the tooltip says", function()
+    local s, RH = Fight()
+    local gloves, known = RH.classData.abilities.gloves, s.ns.Spec.known
+    s.enchants[10] = 3604
+    WearGloves(s, PLAIN_GLOVES) -- no "Use:" line
+    truthy(known.gloves, "by enchant ID")
+    eq(gloves.useKind, "offensive", "a damage effect")
+    eq(gloves.name, "Plain Gloves", "name")
+    eq(Recommend(s), "gloves", "in the rotation")
+    s.enchants[10] = 3246 -- some other glove enchant
+    WearGloves(s, PLAIN_GLOVES)
+    falsy(known.gloves, "another enchant")
+    eq(s.ns.Items.EnchantID(10), 3246, "read from the link")
+    s.enchants[10] = nil
+    eq(s.ns.Items.EnchantID(10), nil, "no enchant")
+    eq(s.ns.Items.EnchantID(11), nil, "nothing worn")
+end)
+
+test("gloves: a queued icon shows the slot's cooldown", function()
+    local s, RH = Fight()
+    WearGloves(s, HYPERSPEED)
+    s.itemCooldowns[51000] = { s.time - 59, 60 } -- a second left
+    -- The item's own cooldown isn't the tinker's: only the slot has it.
+    local byItem = s.env.GetItemCooldown
+    s.env.GetItemCooldown = function(id)
+        if id == 51000 then return 0, 0, 1 end
+        return byItem(id)
+    end
+    s:Tick(0.1)
+    local index
+    for i, e in ipairs(RH.recommendations) do
+        if i > 1 and e.name == "gloves" then index = i end
+    end
+    truthy(index, "gloves queued")
+    local cd = s.ns.Display.buttons[index].cooldown
+    truthy(cd:IsShown(), "swipe")
+    eq(cd.cooldownDuration, 60, "the tinker's cooldown")
+end)
+
+test("gloves: only a tinker that helps damage, and only if wanted", function()
+    local s, RH = Fight()
+    local known = s.ns.Spec.known
+    local args = s.ns.Options:GetOptionsTable().args.general.args
+    WearGloves(s, WEBBING)
+    falsy(known.gloves, "Reticulated Armor Webbing isn't for a rotation")
+    truthy(args.trinketsCurrent.name():find("Gloves of Armor (other effect): not suggested", 1, true), "the options say why")
+    args.trinkets.set(nil, "all")
+    falsy(known.gloves, "the trinket setting is about trinkets")
+    args.trinkets.set(nil, "none")
+    WearGloves(s, HYPERSPEED)
+    truthy(known.gloves, "no trinkets, still the gloves")
+    truthy(args.trinketsCurrent.name():find("Gloves of Speed (damage effect): suggested", 1, true), "listed")
+    eq(args.gloves.get(), true, "on by default")
+    args.gloves.set(nil, false)
+    falsy(known.gloves, "switched off")
+    falsy(Recommend(s) == "gloves", "not in the rotation")
+    args.gloves.set(nil, true)
+    eq(Recommend(s), "gloves", "back on")
+end)
+
+test("gloves: every rotation with trinkets has them too", function()
+    local s = newAddon()
+    local count = 0
+    for class, specs in pairs(s.ns.APLs) do
+        for spec, apl in pairs(specs) do
+            local text = apl.text
+            if text:find("/trinket2", 1, true) then
+                count = count + 1
+                for line in text:gmatch("[^\n]+") do
+                    local list, rest = line:match("^(actions[%.%w_]*%+=/)trinket2(.*)$")
+                    if list then
+                        truthy(text:find(list .. "gloves" .. rest, 1, true), class .. " " .. spec .. ": gloves like trinket2")
+                    end
+                end
+            end
+        end
+    end
+    truthy(count >= 25, "rotations checked: " .. count)
 end)
 
 ---------------------------------------------------------------------------

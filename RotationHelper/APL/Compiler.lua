@@ -108,8 +108,8 @@ Compiler.IGNORED_ACTIONS = {
     augmentation = true, use_items = true,
 }
 
--- SimC's use_item,slot=N as our trinket abilities.
-local ITEM_SLOTS = { ["13"] = "trinket1", ["14"] = "trinket2" }
+-- SimC's use_item,slot=N as our item abilities.
+local ITEM_SLOTS = { ["10"] = "gloves", ["13"] = "trinket1", ["14"] = "trinket2" }
 
 local VARIABLE_OPS = { set = true, add = true, sub = true, mul = true, div = true,
     min = true, max = true, reset = true, setif = true }
@@ -140,7 +140,7 @@ local function CompileAction(action, apl, resolve, isAction, errors)
         local key = ITEM_SLOTS[p.slot or ""]
         if not key then
             errors[#errors + 1] = { line = action.line, col = action.col,
-                message = "use_item needs slot=13 or slot=14 (or write trinket1 / trinket2)" }
+                message = "use_item needs slot=13, slot=14 or slot=10 (or write trinket1 / trinket2 / gloves)" }
             return false
         end
         action.name = key

@@ -42,6 +42,7 @@ actions.cooldowns=shadowfiend,if=option.shadowfiend&target.time_to_die>15
 actions.cooldowns+=/berserking
 actions.cooldowns+=/trinket1
 actions.cooldowns+=/trinket2
+actions.cooldowns+=/gloves
 actions.cooldowns+=/potion,if=buff.bloodlust.up|target.time_to_die<30
 
 ## 3+ targets: Mind Sear (it doesn't hit the target itself, which keeps its DoTs

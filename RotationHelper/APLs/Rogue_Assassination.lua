@@ -32,6 +32,7 @@ actions.cooldowns+=/blood_fury
 actions.cooldowns+=/berserking
 actions.cooldowns+=/trinket1
 actions.cooldowns+=/trinket2
+actions.cooldowns+=/gloves
 actions.cooldowns+=/potion,if=buff.bloodlust.up|target.time_to_die<30
 ]], {
     { key = "finish_at", name = "Finishers at combo points", type = "range", default = 3, min = 3, max = 5, step = 1,

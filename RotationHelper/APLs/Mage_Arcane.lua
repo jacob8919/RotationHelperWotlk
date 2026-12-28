@@ -28,6 +28,7 @@ actions.cooldowns+=/mirror_image
 actions.cooldowns+=/berserking,if=buff.arcane_power.up|cooldown.arcane_power.remains>30
 actions.cooldowns+=/trinket1
 actions.cooldowns+=/trinket2
+actions.cooldowns+=/gloves
 actions.cooldowns+=/potion,if=buff.bloodlust.up|buff.arcane_power.up|target.time_to_die<30
 ]], {
     { key = "blast_above", name = "Keep casting Arcane Blast above mana %", type = "range", default = 35,

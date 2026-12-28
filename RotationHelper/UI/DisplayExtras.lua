@@ -32,8 +32,8 @@ Display.RUNE_COLORS = {
 }
 local RUNE_COLORS = Display.RUNE_COLORS
 
--- Trinkets follow the class's major cooldowns in the strip.
-local SHARED_COOLDOWNS = { "trinket1", "trinket2" }
+-- Trinkets and engineering gloves follow the class's major cooldowns in the strip.
+local SHARED_COOLDOWNS = { "trinket1", "trinket2", "gloves" }
 
 -- Number labels, built once so updates don't create strings.
 local seconds = {}

@@ -122,6 +122,7 @@ local defaults = {
         },
         items = {
             trinkets = "offensive", -- suggest trinkets: offensive (use effects only) | all | none
+            gloves = true,          -- suggest engineering gloves (Hyperspeed Accelerators)
             consumablesBossOnly = true, -- consumables only while targeting a boss or with boss frames up
             extraBosses = "",           -- more boss names, comma separated (Engine/Bosses.lua)
         },

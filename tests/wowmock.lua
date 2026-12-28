@@ -545,6 +545,12 @@ function Mock.NewSession(opts)
         return command, session.bindings[command]
     end
     env.GetMacroSpell = function(id) return session.macros[id] end
+    -- session.macroItems[id] = the name of the item a macro uses ("/use 10").
+    session.macroItems = {}
+    env.GetMacroItem = function(id)
+        local name = session.macroItems[id]
+        if name then return name, "item:" .. name end
+    end
     env.GetSpellName = function() return nil end
 
     -- Target and range: session.range[spellName] = 0 marks it out of range.
@@ -683,7 +689,8 @@ function Mock.NewSession(opts)
     end
 
 
-    -- Items: session.items[itemID] = { name, icon, useSpell }; session.equipped[slot] = itemID;
+    -- Items: session.items[itemID] = { name, icon, useSpell, tooltip = { lines } }; session.equipped[slot] = itemID;
+    -- An enchant's use effect (an engineering tinker) is only a "Use:" line of the tooltip: no useSpell.
     -- session.bags[itemID] = count; session.itemCooldowns[itemID] = { start, duration, enabled }.
     session.items = {
         [40211] = { "Potion of Speed", "Interface\Icons\INV_Alchemy_Elixir_04", "Speed" },
@@ -691,6 +698,14 @@ function Mock.NewSession(opts)
     }
     session.equipped, session.bags, session.itemCooldowns = {}, {}, {}
     env.GetInventoryItemID = function(unit, slot) return unit == "player" and session.equipped[slot] or nil end
+    -- session.enchants[slot] = the enchant ID of the item worn there (in its link).
+    session.enchants = {}
+    env.GetInventoryItemLink = function(unit, slot)
+        local id = env.GetInventoryItemID(unit, slot)
+        local item = id and session.items[id]
+        if not item then return nil end
+        return ("|cffa335ee|Hitem:%d:%d:0:0:0:0:0:0:80|h[%s]|h|r"):format(id, session.enchants[slot] or 0, item[1])
+    end
     env.GetInventoryItemTexture = function(unit, slot)
         local item = session.items[env.GetInventoryItemID(unit, slot) or 0]
         return item and item[2] or nil
@@ -716,8 +731,14 @@ function Mock.NewSession(opts)
     env.GetInventoryItemCooldown = function(unit, slot)
         local id = env.GetInventoryItemID(unit, slot)
         if not id then return 0, 0, 0 end
-        if not env.GetItemSpell(id) then return 0, 0, 0 end
-        return env.GetItemCooldown(id)
+        local usable = env.GetItemSpell(id) ~= nil or session.enchants[slot] == 3604 -- a tinker
+        for _, line in ipairs(session.items[id] and session.items[id].tooltip or {}) do
+            if line:find("^Use:") then usable = true end
+        end
+        if not usable then return 0, 0, 0 end
+        local c = session.itemCooldowns[id]
+        if c then return c[1], c[2], c[3] or 1 end
+        return 0, 0, 1
     end
     -- Talents: session.talentTabs = { { name = "Frost", talents = { { "Name", rank }, ... } }, ... }
     session.talentTabs = {

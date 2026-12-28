@@ -35,6 +35,7 @@ actions+=/divine_plea,if=mana.pct<90
 actions.cooldowns=avenging_wrath
 actions.cooldowns+=/trinket1
 actions.cooldowns+=/trinket2
+actions.cooldowns+=/gloves
 actions.cooldowns+=/potion,if=buff.bloodlust.up|buff.avenging_wrath.up|target.time_to_die<30
 actions.cooldowns+=/arcane_torrent,if=mana.pct<90
 

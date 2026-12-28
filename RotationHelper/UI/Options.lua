@@ -314,17 +314,22 @@ function Options:BuildOptionsTable()
         end
     end
 
-    general.args.trinketsHeader = { type = "header", name = "Trinkets", order = 55 }
+    general.args.trinketsHeader = { type = "header", name = "Trinkets and gloves", order = 55 }
     general.args.trinkets = { type = "select", name = "Suggest trinkets", order = 56,
         values = { offensive = "Damage on-use effects only", all = "Every on-use trinket", none = "Never" },
         desc = "By default only trinkets whose use effect helps damage (attack power, haste, crit, armor "
             .. "penetration, ...) are suggested; tank trinkets like armor or health on-use are left to you.",
         get = function() return RH.db.profile.items.trinkets end,
         set = function(_, value) RH.db.profile.items.trinkets = value; Changed() end }
+    general.args.gloves = { type = "toggle", name = "Suggest engineering gloves", order = 56.5,
+        desc = "Hyperspeed Accelerators on your gloves are suggested with your other cooldowns. Put the gloves "
+            .. "on an action bar (or in a macro with /use 10) for the key to show.",
+        get = function() return RH.db.profile.items.gloves end,
+        set = function(_, value) RH.db.profile.items.gloves = value; Changed() end }
     general.args.trinketsCurrent = { type = "description", order = 57, fontSize = "medium",
         name = function()
             local parts = {}
-            for _, key in ipairs({ "trinket1", "trinket2" }) do
+            for _, key in ipairs({ "trinket1", "trinket2", "gloves" }) do
                 local ability = RH.classData and RH.classData.abilities[key]
                 if ability and ability.name then
                     local state = ns.Spec.known[key] and "suggested" or "not suggested"

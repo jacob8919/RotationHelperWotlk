@@ -39,6 +39,7 @@ actions.cooldowns+=/blood_fury,if=buff.hysteria.up|cooldown.hysteria.remains>30|
 actions.cooldowns+=/berserking,if=buff.hysteria.up|cooldown.hysteria.remains>30|!talent.hysteria.enabled
 actions.cooldowns+=/trinket1
 actions.cooldowns+=/trinket2
+actions.cooldowns+=/gloves
 actions.cooldowns+=/potion,if=buff.bloodlust.up|target.time_to_die<30
 actions.cooldowns+=/arcane_torrent,if=runic_power.deficit>=20
 

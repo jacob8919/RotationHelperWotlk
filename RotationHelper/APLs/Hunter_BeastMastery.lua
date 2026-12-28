@@ -33,6 +33,7 @@ actions.cooldowns+=/blood_fury,if=buff.the_beast_within.up|cooldown.bestial_wrat
 actions.cooldowns+=/berserking,if=buff.the_beast_within.up|cooldown.bestial_wrath.remains>60
 actions.cooldowns+=/trinket1
 actions.cooldowns+=/trinket2
+actions.cooldowns+=/gloves
 actions.cooldowns+=/potion,if=buff.bloodlust.up|buff.the_beast_within.up|target.time_to_die<30
 ]], {
     { key = "viper_below", name = "Aspect of the Viper below mana %", type = "range", default = 10,

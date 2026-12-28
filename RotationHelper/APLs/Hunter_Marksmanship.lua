@@ -35,6 +35,7 @@ actions.cooldowns+=/blood_fury
 actions.cooldowns+=/berserking
 actions.cooldowns+=/trinket1
 actions.cooldowns+=/trinket2
+actions.cooldowns+=/gloves
 actions.cooldowns+=/potion,if=buff.bloodlust.up|buff.rapid_fire.up|target.time_to_die<30
 ]], {
     { key = "viper_below", name = "Aspect of the Viper below mana %", type = "range", default = 10,

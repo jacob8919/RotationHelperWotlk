@@ -331,3 +331,25 @@ test("/rh keys lists the click-bound buttons", function()
     T.truthy(s:ChatContains("BonusActionButton7: G, Shadow Word: Death"), "the button")
     T.truthy(s:ChatContains("BonusActionButton2: S2, no spell"), "an empty button")
 end)
+
+---------------------------------------------------------------------------
+-- Items on the bars: the gloves (Hyperspeed Accelerators), trinkets.
+---------------------------------------------------------------------------
+test("an item on a bar, or in a macro that uses it (/use 10)", function()
+    local s = newAddon()
+    s.items[51000] = { "Gloves of Speed", "i" }
+    s.items[50000] = { "Some Trinket", "i", "Some Use" }
+    s.actions[5] = { "item", 51000 }
+    s.bindings.ACTIONBUTTON5 = "5"
+    s.actions[6] = { "macro", 9 } -- "/use 13", no spell
+    s.macroItems[9] = "Some Trinket"
+    s.bindings.ACTIONBUTTON6 = "SHIFT-R"
+    s.actions[7] = { "macro", 10 } -- a spell and an item: the spell
+    s.macros[10], s.macroItems[10] = "Obliterate", "Gloves of Speed"
+    s.bindings.ACTIONBUTTON7 = "7"
+    s:FireEvent("ACTIONBAR_SLOT_CHANGED", 5)
+    local K = keybinds(s)
+    eq(K:Get("Gloves of Speed"), "5", "the gloves on a button")
+    eq(K:Get("Some Trinket"), "SR", "the item a macro uses")
+    eq(K:Get("Obliterate"), "7", "a macro's spell comes first")
+end)

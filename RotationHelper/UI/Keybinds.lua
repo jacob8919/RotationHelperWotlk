@@ -76,7 +76,10 @@ local function SlotSpellName(slot)
     elseif actionType == "item" then
         return (GetItemInfo(id)) -- trinkets and potions, looked up by item name
     elseif actionType == "macro" and GetMacroSpell then
-        return (GetMacroSpell(id))
+        -- The macro's spell, or the item it uses ("/use 10": the gloves).
+        local name = GetMacroSpell(id)
+        if not name and GetMacroItem then name = GetMacroItem(id) end
+        return name
     end
 end
 

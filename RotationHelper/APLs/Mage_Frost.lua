@@ -30,5 +30,6 @@ actions.cooldowns+=/mirror_image
 actions.cooldowns+=/berserking,if=buff.icy_veins.up|cooldown.icy_veins.remains>30
 actions.cooldowns+=/trinket1
 actions.cooldowns+=/trinket2
+actions.cooldowns+=/gloves
 actions.cooldowns+=/potion,if=buff.bloodlust.up|buff.icy_veins.up|target.time_to_die<30
 ]])

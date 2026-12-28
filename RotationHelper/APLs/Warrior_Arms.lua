@@ -37,6 +37,7 @@ actions.cooldowns=blood_fury
 actions.cooldowns+=/berserking
 actions.cooldowns+=/trinket1
 actions.cooldowns+=/trinket2
+actions.cooldowns+=/gloves
 actions.cooldowns+=/potion,if=buff.bloodlust.up|target.time_to_die<30
 ]], {
     { key = "hs_rage", name = "Heroic Strike at rage", type = "range", default = 60, min = 20, max = 100, step = 5,

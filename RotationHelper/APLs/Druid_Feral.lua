@@ -99,6 +99,7 @@ actions.cooldowns=berserk,if=buff.tigers_fury.up|cooldown.tigers_fury.remains>15
 actions.cooldowns+=/berserking
 actions.cooldowns+=/trinket1
 actions.cooldowns+=/trinket2
+actions.cooldowns+=/gloves
 actions.cooldowns+=/potion,if=buff.bloodlust.up|buff.berserk.up|target.time_to_die<30
 
 ## 3+ targets
@@ -123,6 +124,7 @@ actions.bear+=/survival_instincts,if=option.defensives&health.pct<30
 actions.bear+=/barkskin,if=option.defensives&health.pct<50
 actions.bear+=/trinket1,if=toggle.cooldowns
 actions.bear+=/trinket2,if=toggle.cooldowns
+actions.bear+=/gloves,if=toggle.cooldowns
 # Spare rage goes into the next swing (on 3+ enemies, rage for Swipe first).
 actions.bear+=/maul,if=rage>=option.maul_rage&active_enemies<3
 actions.bear+=/maul,if=rage>=option.aoe_maul_rage&active_enemies>=3
